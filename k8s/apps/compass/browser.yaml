@@ -1,0 +1,119 @@
+# Browser pod for auto-apply: a real (headed) Chromium with a persistent profile, viewed through
+# KasmVNC in the browser (port 3000) and driven by Compass over the Chrome DevTools Protocol.
+# Chrome only listens on 127.0.0.1:9223; the socat sidecar exposes it on :9222 inside the cluster.
+# CDP has no authentication: keep the Service ClusterIP and let only the compass pod reach it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: compass-browser
+  namespace: compass
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: compass-browser }
+  template:
+    metadata:
+      labels: { app: compass-browser }
+    spec:
+      containers:
+        - name: chromium
+          image: lscr.io/linuxserver/chromium:version-b8f70cfa
+          env:
+            - { name: PUID, value: "1000" }
+            - { name: PGID, value: "1000" }
+            - { name: TZ, value: America/Sao_Paulo }
+            # a non-default user-data-dir is required for remote debugging since Chrome 136
+            # optional viewer login: kubectl -n compass create secret generic compass-browser-auth --from-literal=user=... --from-literal=password=...
+            - { name: CUSTOM_USER, valueFrom: { secretKeyRef: { name: compass-browser-auth, key: user, optional: true } } }
+            - { name: PASSWORD, valueFrom: { secretKeyRef: { name: compass-browser-auth, key: password, optional: true } } }
+            - { name: CHROME_CLI, value: "--remote-debugging-port=9223 --user-data-dir=/config/compass-profile --no-first-run --lang=en-US" }
+          ports:
+            - { containerPort: 3000, name: viewer }
+          volumeMounts:
+            - { name: config, mountPath: /config }
+            - { name: shm, mountPath: /dev/shm }
+          resources:
+            requests: { cpu: 200m, memory: 768Mi }
+            limits: { memory: 2Gi }
+        - name: cdp
+          image: alpine/socat:1.8.0.3
+          args: ["tcp-listen:9222,fork,reuseaddr", "tcp-connect:127.0.0.1:9223"]
+          ports:
+            - { containerPort: 9222, name: cdp }
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+      volumes:
+        - name: config
+          persistentVolumeClaim: { claimName: compass-browser-config }
+        - name: shm
+          emptyDir: { medium: Memory, sizeLimit: 1Gi }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: compass-browser-config
+  namespace: compass
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 2Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: compass-browser
+  namespace: compass
+spec:
+  selector: { app: compass-browser }
+  ports:
+    - { port: 9222, targetPort: cdp, name: cdp }
+    - { port: 3000, targetPort: viewer, name: viewer }
+---
+# Only Compass may drive the browser. The viewer port is also open to the ingress controller;
+# expose it LAN-only (it is a full browser session with your logins).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: compass-browser
+  namespace: compass
+spec:
+  podSelector:
+    matchLabels: { app: compass-browser }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: compass } }
+      ports:
+        - { port: 9222 }
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - { port: 3000 }
+---
+# Browser viewer (KasmVNC), LAN/tailnet only: it is a full browser session with your logins.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: compass-browser
+  namespace: compass
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: compass-lan-only@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+  - hosts:
+    - compass-browser.homelab.krymancer.dev
+    secretName: homelab-wildcard-tls
+  rules:
+  - host: compass-browser.homelab.krymancer.dev
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: compass-browser
+            port:
+              number: 3000
