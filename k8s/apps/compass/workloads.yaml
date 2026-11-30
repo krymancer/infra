@@ -99,7 +99,7 @@ spec:
         fsGroup: 1000
       containers:
       - name: compass
-        image: ghcr.io/krymancer/compass@sha256:2fa6a4431e0a223026388e567d505488141c1d9d802f9d5e7e52c79e8d314750
+        image: ghcr.io/krymancer/compass@sha256:80b5f895d452502c23b137af2d0a5fdc9b2cc87aa6b956eeb0f76f3df852c785
         ports:
         - containerPort: 8080
           name: http
