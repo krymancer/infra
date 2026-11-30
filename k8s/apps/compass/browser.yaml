@@ -53,7 +53,7 @@ spec:
         - name: init
           configMap: { name: compass-browser-init, defaultMode: 0755 }
 ---
-# Only the image's autostart passes CHROME_CLI. Reopening Chromium from the desktop menu (after closing
+# Startup fixes for the browser pod. Only the image's autostart passes CHROME_CLI. Reopening Chromium from the desktop menu (after closing
 # the window or a crash) ran it without remote debugging, so Compass could no longer drive it.
 # Make the launcher always add CHROME_CLI (duplicate flags from the autostart are harmless).
 apiVersion: v1
@@ -64,6 +64,9 @@ metadata:
 data:
   10-always-cdp.sh: |
     #!/bin/bash
+    # One replica with the Recreate strategy: a profile lock left by the previous pod (another
+    # hostname) is stale, and Chromium otherwise refuses the profile and never opens the CDP port.
+    rm -f /config/compass-profile/Singleton*
     f=/usr/bin/wrapped-chromium
     grep -q 'CHROME_CLI' "$f" || sed -i 's|"\$@" > /dev/null|${CHROME_CLI} "$@" > /dev/null|' "$f"
     grep -q 'CHROME_CLI' "$f" && echo "[compass] chromium launcher always uses CHROME_CLI" || echo "[compass] WARNING: could not patch $f"
