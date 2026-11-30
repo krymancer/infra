@@ -40,6 +40,7 @@ data:
     192.168.0.20 resume.homelab.krymancer.dev
     192.168.0.20 auth.homelab.krymancer.dev
     192.168.0.20 compass.homelab.krymancer.dev
+    192.168.0.20 compass-browser.homelab.krymancer.dev
     192.168.0.20 cars.homelab.krymancer.dev
     192.168.0.20 llm.homelab.krymancer.dev
     192.168.0.20 ha.homelab.krymancer.dev
