@@ -30,7 +30,9 @@ spec:
             # --ignore-gpu-blocklist: there is no GPU, and Chromium blocklists the software renderer (Mesa
             # llvmpipe), which disables WebGL. A browser without WebGL looks like a bot to hCaptcha (Lever,
             # Greenhouse), which then rejects the application even after the puzzle is solved.
-            - { name: CHROME_CLI, value: "--remote-debugging-port=9223 --user-data-dir=/config/compass-profile --no-first-run --lang=en-US --ignore-gpu-blocklist" }
+            # --kiosk: the viewer shows only the active page (no tab strip, address bar or window frame).
+            # Compass brings the form's tab to the front over CDP, so the tab strip is not needed.
+            - { name: CHROME_CLI, value: "--remote-debugging-port=9223 --user-data-dir=/config/compass-profile --no-first-run --lang=en-US --ignore-gpu-blocklist --kiosk" }
           ports:
             - { containerPort: 3000, name: viewer }
           volumeMounts:
