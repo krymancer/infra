@@ -3,7 +3,7 @@
 ## Lean monitoring runtime
 
 Grafana runs without dashboard/datasource watcher sidecars. Its Prometheus
-datasource is provisioned by Helm; the three dashboard ConfigMaps mount as whole
+datasource is provisioned by Helm; the dashboard ConfigMaps mount as whole
 directories (no subPath), and Grafana scans them every 60 seconds after kubelet
 projects updates. Adding another dashboard ConfigMap requires a Helm mount entry.
 Datasource/provider changes require a Grafana rollout. Existing dashboard UIDs
@@ -175,3 +175,28 @@ kubectl -n monitoring get deploy,probe,servicemonitor,cm
 # Prometheus UI → Status → Targets: blackbox_*, speedtest-exporter, node-exporter-alt, pve
 # Grafana → Homelab folder
 ```
+
+## Home Assistant metrics
+
+`extras/home-assistant.yaml` holds a ServiceMonitor that scrapes Home Assistant's
+`/api/prometheus` endpoint (Service `home-assistant/home-assistant`, port `http`)
+every 60 s, plus the **Home** dashboard ConfigMap (`uid: home-assistant`), which is
+mounted at `/var/lib/grafana/dashboards/homelab/home` through `values.yaml`.
+
+The exporter is the `prometheus:` block in `/config/configuration.yaml` on the
+Home Assistant PVC (`namespace: hass`; domains climate, sensor, binary_sensor,
+switch, media_player and weather). That file is not in Git; see
+`k8s/apps/home-assistant/README.md`.
+
+### Secret: `home-assistant-prometheus`
+
+Do **not** commit the token. In Home Assistant, open **Profile → Security →
+Long-lived access tokens**, create one named `Prometheus (k3s monitoring)`, then:
+
+```bash
+kubectl -n monitoring create secret generic home-assistant-prometheus \
+  --from-literal=token='PASTE-TOKEN'
+```
+
+The key must be `token`. Until the Secret exists, the target shows as down in
+Prometheus and the Home dashboard stays empty.

@@ -21,7 +21,7 @@ grafana:
   adminPassword: admin
   # Quiet Grafana: drop kube-prometheus mixin dashboards (chart 83.x+).
   defaultDashboardsEnabled: false
-  # Direct ConfigMap mounts retain the three custom dashboards without watchers.
+  # Direct ConfigMap mounts retain the four custom dashboards without watchers.
   grafana.ini:
     dashboards:
       default_home_dashboard_path: /var/lib/grafana/dashboards/homelab/alt/alt-homelab-host.json
@@ -70,6 +70,10 @@ grafana:
     - name: k3s-dashboard
       configMap: k3s-cluster-dashboard
       mountPath: /var/lib/grafana/dashboards/homelab/k3s
+      readOnly: true
+    - name: home-dashboard
+      configMap: home-assistant-dashboard
+      mountPath: /var/lib/grafana/dashboards/homelab/home
       readOnly: true
   service:
     type: NodePort
