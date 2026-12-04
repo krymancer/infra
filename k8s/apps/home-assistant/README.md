@@ -67,3 +67,8 @@ same digest as the `stable` tag at the time it was added.
 `app: home-assistant` so the ServiceMonitor in `k8s/apps/monitoring/extras/home-assistant.yaml`
 can select it. Token and dashboard: `k8s/apps/monitoring/README.md`, section
 "Home Assistant metrics".
+
+The same file defines two template sensors, `sensor.outdoor_temperature` and
+`sensor.outdoor_humidity`, copied from `weather.forecast_home` attributes. The
+exporter does not publish weather attributes, and the Home dashboard's
+"Outside" series read these sensors.

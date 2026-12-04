@@ -489,7 +489,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "hass_weather_temperature_celsius",
+              "expr": "hass_sensor_temperature_celsius{entity=\"sensor.outdoor_temperature\"}",
               "legendFormat": "Outside",
               "refId": "C"
             }
@@ -549,7 +549,7 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "hass_weather_humidity_percent",
+              "expr": "hass_sensor_humidity_percent{entity=\"sensor.outdoor_humidity\"}",
               "legendFormat": "Outside",
               "refId": "B"
             }
