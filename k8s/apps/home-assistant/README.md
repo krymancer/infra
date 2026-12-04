@@ -59,3 +59,11 @@ the recorder database live on `home-assistant-config` (5Gi, `local-path`, not
 pruned by Argo). That PVC is node-local. Back it up before an image upgrade
 if you need to restore the instance. The image is pinned to `2026.10.0`, the
 same digest as the `stable` tag at the time it was added.
+
+## Metrics
+
+`/config/configuration.yaml` on the PVC has a `prometheus:` block (added on
+2026-12-04; backup at `configuration.yaml.bak-20261204`). The Service is labeled
+`app: home-assistant` so the ServiceMonitor in `k8s/apps/monitoring/extras/home-assistant.yaml`
+can select it. Token and dashboard: `k8s/apps/monitoring/README.md`, section
+"Home Assistant metrics".
