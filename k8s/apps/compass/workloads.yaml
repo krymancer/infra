@@ -104,7 +104,7 @@ spec:
         securityContext:
           runAsUser: 1000
           runAsGroup: 988
-        image: ghcr.io/krymancer/compass@sha256:0eec11e8411fb3c9e7b45fbc9bb2749919602fe0013a526b2645b9c22b2829a7
+        image: ghcr.io/krymancer/compass@sha256:2180bd8b2bceaa0183f0c01b5544021e4aebaf0f3df3c0b0c838767360a40a23
         ports:
         - containerPort: 8080
           name: http
