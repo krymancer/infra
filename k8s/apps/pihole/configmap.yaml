@@ -23,20 +23,13 @@ data:
     192.168.0.20 pve.homelab.krymancer.dev
     192.168.0.20 jobs.homelab.krymancer.dev
     192.168.0.20 hermes.homelab.krymancer.dev
-    192.168.0.20 home.homelab.krymancer.dev
     192.168.0.20 vault.homelab.krymancer.dev
     192.168.0.20 uptime.homelab.krymancer.dev
     192.168.0.20 ntfy.homelab.krymancer.dev
-    192.168.0.20 tools.homelab.krymancer.dev
     192.168.0.20 meta.homelab.krymancer.dev
-    192.168.0.20 ladder.homelab.krymancer.dev
-    192.168.0.20 draw.homelab.krymancer.dev
     192.168.0.20 paperless.homelab.krymancer.dev
-    192.168.0.20 hledger.homelab.krymancer.dev
     192.168.0.20 actual.homelab.krymancer.dev
-    192.168.0.20 dashlit.homelab.krymancer.dev
     192.168.0.20 homelable.homelab.krymancer.dev
-    192.168.0.20 termix.homelab.krymancer.dev
     192.168.0.20 resume.homelab.krymancer.dev
     192.168.0.20 auth.homelab.krymancer.dev
     192.168.0.20 compass.homelab.krymancer.dev
