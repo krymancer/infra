@@ -102,6 +102,11 @@ spec:
             httpGet:
               path: /
               port: 8000
+              # PAPERLESS_URL limits Django's ALLOWED_HOSTS to this name; a probe
+              # sent to the pod IP gets 400 DisallowedHost and the pod restarts.
+              httpHeaders:
+                - name: Host
+                  value: paperless.homelab.krymancer.dev
             periodSeconds: 10
             failureThreshold: 60
           resources:
