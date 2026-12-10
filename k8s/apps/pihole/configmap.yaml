@@ -29,7 +29,6 @@ data:
     192.168.0.20 meta.homelab.krymancer.dev
     192.168.0.20 paperless.homelab.krymancer.dev
     192.168.0.20 actual.homelab.krymancer.dev
-    192.168.0.20 homelable.homelab.krymancer.dev
     192.168.0.20 resume.homelab.krymancer.dev
     192.168.0.20 auth.homelab.krymancer.dev
     192.168.0.20 compass.homelab.krymancer.dev
