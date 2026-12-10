@@ -44,7 +44,7 @@ spec:
       # mount. Seed a pinned panel (v1.26.7, calls /v0 and /v8 management) before start.
       initContainers:
       - name: management-panel
-        image: docker.io/curlimages/curl:8.23.0@sha256:11e64e28c5f58c8d93ee95fcf22ac055f48b0bc440e0ce7d8013bbb5ad6aa8ac
+        image: docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
         command: [/bin/sh, -c]
         args:
         - |
@@ -74,7 +74,7 @@ spec:
         - {name: tmp, mountPath: /tmp}
       containers:
       - name: api
-        image: eceasy/cli-proxy-api:v8.0.61@sha256:fc714b4339f20b59ee4781eb0f35a9e563aa357daece3081b0e266caeb11187e
+        image: eceasy/cli-proxy-api:v8.0.67@sha256:2e098c0b3c79571f0c3150c8f27725ab2645b6a463cf6c4f862e4e86343466a1
         command: [/bin/sh, -c]
         args: ['umask 077; exec /CLIProxyAPI/CLIProxyAPI -config /config/config.yaml']
         env:

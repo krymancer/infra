@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: backend
-        image: ghcr.io/pouzor/homelable-backend:3.7.0@sha256:b6af85d83f42ee48de6227d25441835c12831b974d9b5fd3ab7fc3b4e551eaea
+        image: ghcr.io/pouzor/homelable-backend:3.8.0@sha256:f4f8b8061af27084c793803614e0009f3440fbbf7cc12033438868a86452d60a
         imagePullPolicy: IfNotPresent
         securityContext: &id001
           runAsNonRoot: true
@@ -137,7 +137,7 @@ spec:
         - name: data
           mountPath: /app/data
       - name: mcp
-        image: ghcr.io/pouzor/homelable-mcp:3.7.0@sha256:76526f672855467053e5c64b5baaa65c4a96b9acd3ce5e2683ee3183bc158281
+        image: ghcr.io/pouzor/homelable-mcp:3.8.0@sha256:995aa4bdf0c1f28a651cf4f025cb26bb325df70c06d5066f998dafdc522a5a1c
         imagePullPolicy: IfNotPresent
         securityContext: *id001
         ports:
@@ -183,7 +183,7 @@ spec:
           timeoutSeconds: 5
           failureThreshold: 5
       - name: frontend
-        image: ghcr.io/pouzor/homelable-frontend:3.7.0@sha256:edb040f2bfe172d155643e190cb2f9eadc7d140a2300f88d7ed8dc7bdd5acfd7
+        image: ghcr.io/pouzor/homelable-frontend:3.8.0@sha256:629a18054f13b54e9c6dfbab059aca27bbf4bcc083a8366d43706d59aa5c6520
         imagePullPolicy: IfNotPresent
         securityContext: *id001
         ports:

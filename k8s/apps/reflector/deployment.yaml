@@ -20,7 +20,7 @@ spec:
         fsGroup: 2000
       containers:
         - name: reflector
-          image: emberstack/kubernetes-reflector:10.0.74
+          image: emberstack/kubernetes-reflector:10.0.81
           imagePullPolicy: IfNotPresent
           securityContext:
             capabilities:

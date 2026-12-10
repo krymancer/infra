@@ -27,7 +27,7 @@ spec:
           value: '0'
       containers:
       - name: http
-        image: ghcr.io/lukegus/termix:26.11.1-full@sha256:f4d3e42ffa6b7f010eda6e113693b93a94a1a9764ffb1a00dd05607c4acd685c
+        image: ghcr.io/lukegus/termix:26.12.0-full@sha256:0f7e3412524df3fc81639876d7280c194523c5375773887d65b78e66a20a3a5a
         imagePullPolicy: IfNotPresent
         securityContext:
           runAsNonRoot: true
@@ -172,7 +172,7 @@ spec:
         - name: data
           mountPath: /termix-data
       - name: tailscale
-        image: tailscale/tailscale:v1.104.4@sha256:ed6480b33c6eb67c9cbd203ed42b9fb57e361986725b6856def71b7a3d9e276c
+        image: tailscale/tailscale:v1.106.4@sha256:f35eb2bb8142b452a8f3bd04b163406200c3a28cb11437b539efdec9bad23a9c
         imagePullPolicy: IfNotPresent
         command: [tailscaled]
         args:
@@ -207,7 +207,7 @@ spec:
           mountPath: /var/run/tailscale
       - name: tailscale-dns
         # Reuse the existing pinned image's Node runtime; no package installs.
-        image: ghcr.io/lukegus/termix:26.11.1-full@sha256:f4d3e42ffa6b7f010eda6e113693b93a94a1a9764ffb1a00dd05607c4acd685c
+        image: ghcr.io/lukegus/termix:26.12.0-full@sha256:0f7e3412524df3fc81639876d7280c194523c5375773887d65b78e66a20a3a5a
         imagePullPolicy: IfNotPresent
         command: [/usr/local/bin/node, /config/dns-forwarder.cjs]
         securityContext:

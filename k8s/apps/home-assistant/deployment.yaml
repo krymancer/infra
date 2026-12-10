@@ -40,7 +40,7 @@ spec:
           # Official image. Upstream runs as root; non-root is untested.
           # No hostNetwork: nothing else in this cluster uses it, and the
           # UI is reached through Traefik. See README for discovery limits.
-          image: ghcr.io/home-assistant/home-assistant:2026.11.0@sha256:c6c1ca9931036bf3a2c4cc088d8db25dfea3b33935a5ecc83c40349462e2f69e
+          image: ghcr.io/home-assistant/home-assistant:2026.12.1@sha256:fabc5f84d03dec802ed41cf744f6b66440d5b02a93ab5760d30e6b18d0abd630
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
