@@ -1,0 +1,65 @@
+# Ollama in LXC 100 "llm" on alt (192.168.0.23), sharing the RTX 2060 with
+# the host. Ollama has no authentication, so this route is LAN/Tailscale only:
+# keep DNS private and do not publish a tunnel or port forward.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-ollama
+  namespace: default
+spec:
+  ports:
+    - name: http
+      port: 11434
+      targetPort: 11434
+---
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: ai-ollama
+  namespace: default
+subsets:
+  - addresses:
+      - ip: 192.168.0.23
+    ports:
+      - name: http
+        port: 11434
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: ai-lan-only
+  namespace: default
+spec:
+  ipAllowList:
+    sourceRange:
+      - 192.168.0.0/24
+      - 100.64.0.0/10
+      # Tailscale subnet-router SNAT uses its dynamic k3s pod address.
+      - 10.42.0.0/24
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ai-ollama
+  namespace: default
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: default-ai-lan-only@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - ai.homelab.krymancer.dev
+      secretName: homelab-wildcard-tls
+  rules:
+    - host: ai.homelab.krymancer.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ai-ollama
+                port:
+                  number: 11434
