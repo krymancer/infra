@@ -42,7 +42,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: postgres
-        image: docker.io/library/postgres:16.15-bookworm@sha256:0ea6700a3b4f0ae6ce746519073558aed4d88a79d8d07622a9a644946c7319c4
+        image: docker.io/library/postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
         args:
         - -c
         - max_connections=60
