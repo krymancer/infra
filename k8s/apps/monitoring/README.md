@@ -58,7 +58,7 @@ Grafana’s home dashboard is the **Alt / Homelab Host** overview (`alt-homelab-
 2. `helm upgrade` so mixin dashboards drop and host/PVE scrape jobs exist.
 3. Merge/push so Argo syncs `extras/` (or `kubectl apply` that directory).
 
-Uptime Kuma and Pi-hole are untouched.
+Pi-hole is untouched.
 
 ## Helm upgrade (`values.yaml`)
 
