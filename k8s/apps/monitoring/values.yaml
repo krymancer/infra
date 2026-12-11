@@ -120,16 +120,6 @@ prometheus:
               instance: alt
               nodename: alt
               homelab_role: proxmox-host
-      # Optional: Hermes LXC node_exporter (install later, then uncomment).
-      # - job_name: node-exporter-hermes
-      #   scrape_interval: 60s
-      #   static_configs:
-      #     - targets:
-      #         - 192.168.0.22:9100
-      #       labels:
-      #         instance: hermes
-      #         nodename: hermes
-      #         homelab_role: lxc-guest
       - job_name: pve
         scrape_interval: 60s
         scrape_timeout: 20s
