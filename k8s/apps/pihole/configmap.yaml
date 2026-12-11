@@ -21,8 +21,6 @@ data:
     192.168.0.20 flow.homelab.krymancer.dev
     192.168.0.20 mc.homelab.krymancer.dev
     192.168.0.20 pve.homelab.krymancer.dev
-    192.168.0.20 jobs.homelab.krymancer.dev
-    192.168.0.20 hermes.homelab.krymancer.dev
     192.168.0.20 vault.homelab.krymancer.dev
     192.168.0.20 meta.homelab.krymancer.dev
     192.168.0.20 paperless.homelab.krymancer.dev

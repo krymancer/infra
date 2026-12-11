@@ -10,7 +10,7 @@
 # bpg/proxmox hostpci.id is incompatible with API tokens, so mappings are used.
 #
 # Leave enable_gpu_vm = false until RAM headroom is confirmed
-# (k3s 16G + hermes 2G on a 32G host).
+# (k3s 16G on a 32G host).
 
 resource "proxmox_virtual_environment_hardware_mapping_pci" "rtx2060" {
   count = var.enable_gpu_vm ? 1 : 0

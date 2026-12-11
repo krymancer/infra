@@ -88,7 +88,6 @@ What this values file changes vs a stock chart:
 - `grafana.grafana.ini.dashboards.default_home_dashboard_path` — Grafana home is **Alt / Homelab Host** (see Dashboards below)
 - Grafana persistence + NodePort **30900**, Prometheus NodePort **30901** (unchanged)
 - `additionalScrapeConfigs`: alt `node_exporter` at `192.168.0.11:9100` (job `node-exporter-alt`); PVE API via `pve-exporter.monitoring.svc:9221` `/pve?target=192.168.0.11` (job `pve`)
-- Hermes `192.168.0.22:9100` scrape is **commented** until that exporter exists
 
 Probe / ServiceMonitor objects in `extras/` use label `release: kube-prom` so the operator’s default selectors pick them up.
 
@@ -129,7 +128,7 @@ apt-get update && apt-get install -y prometheus-node-exporter
 ss -lntp | grep 9100
 ```
 
-Allow **9100/tcp** from the k3s VM (`192.168.0.20`) if the PVE firewall is on. Optional later: same package on Hermes (`192.168.0.22:9100`), then uncomment the scrape job in `values.yaml` and helm-upgrade again.
+Allow **9100/tcp** from the k3s VM (`192.168.0.20`) if the PVE firewall is on.
 
 ## Exporters in `extras/`
 
@@ -163,7 +162,7 @@ curl -sS -X PATCH -u admin:admin \
 | Dashboard | UID | Needs |
 |-----------|-----|--------|
 | **Internet Monitoring** | `internet-monitoring` | Blackbox probes + speedtest. ICMP to `192.168.0.1` is not used. Speedtest panels use `last_over_time(...[2h])` because tests are ~45m apart. |
-| **Alt / Homelab Host** | `alt-homelab-host` | `node-exporter-alt` (host CPU/mem/disk/net, RAPL if `node_rapl_*` exists) and job `pve` (`pve_guest_info` / CPU / mem for **hermes** and **k3s**). GPU is omitted while VFIO-bound. |
+| **Alt / Homelab Host** | `alt-homelab-host` | `node-exporter-alt` (host CPU/mem/disk/net, RAPL if `node_rapl_*` exists) and job `pve` (`pve_guest_info` / CPU / mem for **k3s**). GPU is omitted while VFIO-bound. |
 | **k3s Cluster** | `k3s-cluster` | In-cluster `job="node-exporter"`, `kube-state-metrics`, kubelet cAdvisor (`container_memory_working_set_bytes`). Not the mixin kitchen sink. |
 
 **GPU:** the RTX 2060 is **VFIO-bound** on alt. There are no host `nvidia-smi` / DCGM metrics until the card is unbound or a GPU guest runs a DCGM/nvml exporter. Do not expect those series.

@@ -26,7 +26,7 @@ data:
           }
         ]
       },
-      "description": "Proxmox host alt (192.168.0.11): node_exporter on :9100, PVE API via pve-exporter, guests hermes (LXC 210) and k3s (VM 220).",
+      "description": "Proxmox host alt (192.168.0.11): node_exporter on :9100, PVE API via pve-exporter, guest k3s (VM 220).",
       "editable": true,
       "fiscalYearStartMonth": 0,
       "graphTooltip": 1,
@@ -449,7 +449,7 @@ data:
           "pluginVersion": "11.0.0",
           "targets": [
             {
-              "expr": "pve_cpu_usage_ratio * on(id) group_left(name, type) pve_guest_info{name=~\"hermes|k3s\"}",
+              "expr": "pve_cpu_usage_ratio * on(id) group_left(name, type) pve_guest_info{name=~\"k3s\"}",
               "legendFormat": "{{name}} ({{type}})",
               "refId": "A",
               "datasource": {
@@ -519,7 +519,7 @@ data:
           "pluginVersion": "11.0.0",
           "targets": [
             {
-              "expr": "(pve_memory_usage_bytes / pve_memory_size_bytes) * on(id) group_left(name, type) pve_guest_info{name=~\"hermes|k3s\"}",
+              "expr": "(pve_memory_usage_bytes / pve_memory_size_bytes) * on(id) group_left(name, type) pve_guest_info{name=~\"k3s\"}",
               "legendFormat": "{{name}}",
               "refId": "A",
               "datasource": {
@@ -630,7 +630,7 @@ data:
           "pluginVersion": "11.0.0",
           "targets": [
             {
-              "expr": "pve_up * on(id) group_left(name, type, node) pve_guest_info{name=~\"hermes|k3s\"}",
+              "expr": "pve_up * on(id) group_left(name, type, node) pve_guest_info{name=~\"k3s\"}",
               "legendFormat": "up",
               "refId": "A",
               "datasource": {
@@ -641,7 +641,7 @@ data:
               "instant": true
             },
             {
-              "expr": "pve_cpu_usage_ratio * on(id) group_left(name) pve_guest_info{name=~\"hermes|k3s\"}",
+              "expr": "pve_cpu_usage_ratio * on(id) group_left(name) pve_guest_info{name=~\"k3s\"}",
               "legendFormat": "cpu",
               "refId": "B",
               "datasource": {
@@ -652,7 +652,7 @@ data:
               "instant": true
             },
             {
-              "expr": "(pve_memory_usage_bytes / clamp_min(pve_memory_size_bytes, 1)) * on(id) group_left(name) pve_guest_info{name=~\"hermes|k3s\"}",
+              "expr": "(pve_memory_usage_bytes / clamp_min(pve_memory_size_bytes, 1)) * on(id) group_left(name) pve_guest_info{name=~\"k3s\"}",
               "legendFormat": "memory",
               "refId": "C",
               "datasource": {
@@ -663,7 +663,7 @@ data:
               "instant": true
             },
             {
-              "expr": "pve_uptime_seconds * on(id) group_left(name) pve_guest_info{name=~\"hermes|k3s\"}",
+              "expr": "pve_uptime_seconds * on(id) group_left(name) pve_guest_info{name=~\"k3s\"}",
               "legendFormat": "uptime",
               "refId": "D",
               "datasource": {
@@ -674,7 +674,7 @@ data:
               "instant": true
             }
           ],
-          "title": "PVE guests (hermes, k3s)",
+          "title": "PVE guests (k3s)",
           "transformations": [
             {
               "id": "seriesToColumns",

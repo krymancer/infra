@@ -57,7 +57,7 @@ variable "k3s_snippet_datastore" {
 }
 
 variable "bootstrap" {
-  description = "From-scratch only: upload the k3s cloud-init snippet, run the hermes provisioners (TUN, packages, tailscale up), fetch the k3s kubeconfig, then (second apply) install Argo CD via Helm and apply the root Application. Keep false against the live guests."
+  description = "From-scratch only: upload the k3s cloud-init snippet, fetch the k3s kubeconfig, then (second apply) install Argo CD via Helm and apply the root Application. Keep false against the live guests."
   type        = bool
   default     = false
 }
@@ -148,36 +148,3 @@ variable "ci_password" {
   sensitive   = true
 }
 
-variable "tailscale_auth_key" {
-  description = "Tailscale pre-auth key (tskey-auth-...). Create at login.tailscale.com/admin/settings/keys."
-  type        = string
-  sensitive   = true
-}
-
-variable "hermes_lxc" {
-  description = "Hermes Debian LXC on alt"
-  type = object({
-    vmid     = number
-    name     = string
-    cores    = number
-    memory   = number
-    disk     = string
-    storage  = string
-    ip       = string
-    gateway  = string
-    template = string
-  })
-  default = {
-    vmid    = 210
-    name    = "hermes"
-    cores   = 2
-    memory  = 4096
-    disk    = "16G"
-    storage = "ssd"
-    ip      = "192.168.0.22/24"
-    gateway = "192.168.0.1"
-    # Confirm on alt: `pveam list local`. Download if missing:
-    #   pveam update && pveam download local debian-13-standard
-    template = "local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst"
-  }
-}
