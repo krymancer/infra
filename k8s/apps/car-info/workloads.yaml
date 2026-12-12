@@ -25,7 +25,7 @@ spec:
         fsGroup: 1000
       containers:
       - name: car-info
-        image: ghcr.io/krymancer/car-info@sha256:54c36d5075cf808d52fdcdeaf0860c272d96689609a1a8c5d60f111c3d4d57a8
+        image: ghcr.io/krymancer/car-info@sha256:2b39b33a5fb26bbf23f02cfc480b5cc4f919b8a3a1104e086e3e68b22a7fd5f7
         ports:
         - containerPort: 8080
           name: http

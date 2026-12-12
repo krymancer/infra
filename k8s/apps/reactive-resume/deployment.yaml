@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: reactive-resume
-        image: ghcr.io/reactive-resume/reactive-resume:v6.0.9@sha256:8d1f055248f116866be46a6e821911076a20d0419bc2ad6684249aa77d1aa820
+        image: ghcr.io/reactive-resume/reactive-resume:v6.1.2@sha256:ffc7537f113a2283de72d5d8f5f6a108b918d68bf647a27b620ebcd55a0167ba
         ports:
         - containerPort: 3000
         env:

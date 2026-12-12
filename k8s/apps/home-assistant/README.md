@@ -1,10 +1,9 @@
 # Home Assistant
 
-UI at https://ha.homelab.krymancer.dev. Merge to `main`. The production and
-staging app-of-apps both sync `k8s/argocd/apps/home-assistant.yaml` (automated,
-self-heal). That Application creates the namespace and applies this directory.
-Pi-hole picks up the name from `k8s/apps/pihole/configmap.yaml`. Glance picks
-up the Apps monitor group from its ConfigMap.
+UI at https://ha.homelab.krymancer.dev. Merge to `main`. The app-of-apps syncs
+`k8s/argocd/apps/home-assistant.yaml` (automated, self-heal). That Application
+creates the namespace and applies this directory.
+Pi-hole picks up the name from `k8s/apps/pihole/configmap.yaml`.
 
 The name is a private Pi-hole record for the k3s ingress (`192.168.0.20`).
 TLS is the existing `homelab-wildcard-tls` certificate. Traefik `lan-only`
@@ -59,3 +58,16 @@ the recorder database live on `home-assistant-config` (5Gi, `local-path`, not
 pruned by Argo). That PVC is node-local. Back it up before an image upgrade
 if you need to restore the instance. The image is pinned to `2026.10.0`, the
 same digest as the `stable` tag at the time it was added.
+
+## Metrics
+
+`/config/configuration.yaml` on the PVC has a `prometheus:` block (added on
+2026-12-04; backup at `configuration.yaml.bak-20261204`). The Service is labeled
+`app: home-assistant` so the ServiceMonitor in `k8s/apps/monitoring/extras/home-assistant.yaml`
+can select it. Token and dashboard: `k8s/apps/monitoring/README.md`, section
+"Home Assistant metrics".
+
+The same file defines two template sensors, `sensor.outdoor_temperature` and
+`sensor.outdoor_humidity`, copied from `weather.forecast_home` attributes. The
+exporter does not publish weather attributes, and the Home dashboard's
+"Outside" series read these sensors.
