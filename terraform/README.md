@@ -5,9 +5,10 @@ Manages the guests on the standalone Proxmox host `alt` (`https://192.168.0.11:8
 | Guest | VMID | IP | Notes |
 |-------|------|----|-------|
 | `k3s` VM | 220 | `192.168.0.20/24` | The cluster. Pi-hole LoadBalancer and ingress also live on `.20` |
+| `unifi-os` VM | 230 | `192.168.0.30/24` | UniFi OS Server. Created by hand, imported (`unifi-os.tf`); the app inside is installed with Ubiquiti's installer |
 | `gpu` VM | 300 | — | Optional passthrough scaffold, off by default |
 
-**Do not apply this module from a cloud agent against live infra.** Run it from a machine on the LAN (the state used to live on the Hermes LXC; since its removal on 2026-12-11 the latest copy is on alt at `/mnt/nas/share/bkp/hermes-2026-12-11/repos/homelab-infra/terraform/`) with an SSH agent loaded.
+**Do not apply this module from a cloud agent against live infra.** Run it from a machine on the LAN with an SSH agent loaded. Since 2026-12-12 the working state lives on judy in `~/projects/homelab-infra/terraform/` (gitignored). After every apply, copy it to alt next to the Hermes backup as `terraform.tfstate.judy-<YYYYMMDD-HHMM>` in `/mnt/nas/share/bkp/hermes-2026-12-11/repos/homelab-infra/terraform/`. The original `terraform.tfstate` there is the pre-import copy from September.
 
 ## Replicate from scratch
 
@@ -77,7 +78,7 @@ Copy `terraform.tfvars.example` to `terraform.tfvars` (gitignored). Never commit
 
 ## k3s VM
 
-`proxmox_virtual_environment_vm.k3s` clones Ubuntu cloud-init template **VMID 9000** into VMID 220 (`k3s`), 8 cores / 16 GiB (balloon floor 16 GiB, so no ballooning) / 120G on datastore `ssd`, virtio on `vmbr0`. It used to be `k3s_alt` (staging next to the old pve host); a `moved` block renames it in state.
+`proxmox_virtual_environment_vm.k3s` clones Ubuntu cloud-init template **VMID 9000** into VMID 220 (`k3s`), 8 cores / 16 GiB (balloon floor 8 GiB, matching the live VM) / 120G on datastore `ssd`, virtio on `vmbr0`. It used to be `k3s_alt` (staging next to the old pve host); a `moved` block renames it in state.
 
 Clone and scsi0 stay on `ssd` (zfspool). Cloud-init ISO (`initialization.datastore_id`) must be `local-lvm`, because Proxmox cannot store that ISO on a zfspool. `initialization.hostname` is not valid on this resource in bpg/proxmox 0.113; hostname is set in the user_data snippet. bpg also rejects `user_account` together with `user_data_file_id`, so SSH user/key/password live in the snippet.
 

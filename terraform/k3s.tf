@@ -37,10 +37,11 @@ resource "proxmox_virtual_environment_file" "k3s_user_data" {
 }
 
 resource "proxmox_virtual_environment_vm" "k3s" {
-  name        = var.k3s_vm.name
-  node_name   = var.proxmox_node
-  vm_id       = var.k3s_vm.vmid
-  description = "k3s on alt (${local.k3s_ip}). k3s is installed by cloud-init on first boot."
+  name      = var.k3s_vm.name
+  node_name = var.proxmox_node
+  vm_id     = var.k3s_vm.vmid
+  # Matches the live VM; changing it is harmless but shows up as drift.
+  description = "Production k3s on alt (cut over from pve VM 200). Was staging at .23."
 
   started = true
   on_boot = true
