@@ -1,5 +1,12 @@
-# Template for Secret cliproxyapi-config, key config.yaml (mounted at /config/config.yaml).
+# Template for Secret cliproxyapi-config, key config.yaml.
 # Do not commit the live Secret or any real management key / API key.
+#
+# The Secret is a first-boot seed only. The seed-config initContainer copies it to
+# /auth/config/config.yaml on the codex-auth PVC if that file does not exist, and the
+# proxy runs from the PVC copy, so the management panel's Config page can save.
+# Editing this Secret later has no effect until you re-seed:
+#   kubectl -n cliproxyapi exec deploy/cliproxyapi -- rm /auth/config/config.yaml
+#   kubectl -n cliproxyapi rollout restart deployment/cliproxyapi
 #
 # After this manifest merges, the Infrastructure Engineer must edit the live Secret
 # so the flags below match, then restart:
@@ -20,9 +27,9 @@ remote-management:
   allow-remote: true
 
   # Required. An empty key disables every /v0/management route (404).
-  # Plaintext is bcrypt-hashed in memory at startup. The Secret mount is
-  # read-only, so the hashed write-back is ignored; keep the plaintext here
-  # in the live Secret only.
+  # Plaintext is bcrypt-hashed at startup and written back to the PVC copy,
+  # so after the first boot the live config holds only the hash. Keep the
+  # plaintext in the live Secret (and your password manager) only.
   secret-key: ""
 
   # Required false (or omit; the default is false). true skips the panel

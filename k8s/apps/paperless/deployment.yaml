@@ -30,7 +30,7 @@ spec:
               until nc -z redis 6379; do echo waiting for redis; sleep 2; done
       containers:
         - name: paperless
-          image: ghcr.io/paperless-ngx/paperless-ngx:3.4.2
+          image: ghcr.io/paperless-ngx/paperless-ngx:3.5.1
           env:
             - name: PAPERLESS_REDIS
               value: redis://redis:6379
@@ -102,6 +102,11 @@ spec:
             httpGet:
               path: /
               port: 8000
+              # PAPERLESS_URL limits Django's ALLOWED_HOSTS to this name; a probe
+              # sent to the pod IP gets 400 DisallowedHost and the pod restarts.
+              httpHeaders:
+                - name: Host
+                  value: paperless.homelab.krymancer.dev
             periodSeconds: 10
             failureThreshold: 60
           resources:

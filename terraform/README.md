@@ -5,14 +5,13 @@ Manages the guests on the standalone Proxmox host `alt` (`https://192.168.0.11:8
 | Guest | VMID | IP | Notes |
 |-------|------|----|-------|
 | `k3s` VM | 220 | `192.168.0.20/24` | The cluster. Pi-hole LoadBalancer and ingress also live on `.20` |
-| `hermes` LXC | 210 | `192.168.0.22/24` | Debian 13, Tailscale `--ssh` |
 | `gpu` VM | 300 | — | Optional passthrough scaffold, off by default |
 
-**Do not apply this module from a cloud agent against live infra.** Run it from a machine on the LAN (Hermes has the state in `~/repos/homelab-infra/terraform`) with an SSH agent loaded.
+**Do not apply this module from a cloud agent against live infra.** Run it from a machine on the LAN (the state used to live on the Hermes LXC; since its removal on 2026-12-11 the latest copy is on alt at `/mnt/nas/share/bkp/hermes-2026-12-11/repos/homelab-infra/terraform/`) with an SSH agent loaded.
 
 ## Replicate from scratch
 
-After Proxmox is installed on the node, `terraform apply` (twice, see Argo below) brings up Hermes, a k3s VM that installs k3s on first boot, and Argo CD pointed at this repo's app-of-apps.
+After Proxmox is installed on the node, `terraform apply` (twice, see Argo below) brings up a k3s VM that installs k3s on first boot, and Argo CD pointed at this repo's app-of-apps.
 
 ### Still manual (not Terraform)
 
@@ -24,25 +23,16 @@ After Proxmox is installed on the node, `terraform apply` (twice, see Argo below
    ```bash
    pvesm set local --content backup,iso,vztmpl,snippets
    ```
-3. **Debian 13 LXC template** (Hermes):
-   ```bash
-   pveam update
-   pveam download local debian-13-standard
-   pveam list local
-   ```
-   If the filename differs from `debian-13-standard_13.1-2_amd64.tar.zst`, set `hermes_lxc.template` in `terraform.tfvars`.
-4. **Ubuntu cloud-init template VMID 9000** with `qemu-guest-agent` installed and enabled. Apply waits on the guest agent; baking it into the template avoids a long first-boot hang. Cloud-init also installs the agent as a backup. Typical shape: Ubuntu cloud image, cloud-init drive, QEMU guest agent, DHCP or a dummy IP (the clone overwrites network via cloud-init).
-5. **Proxmox API token** on alt (`terraform@pam!terraform`). See [API token](#api-token).
-6. **Secrets in `terraform.tfvars`** (copy `terraform.tfvars.example`, gitignored): API token secrets, `ci_password`, `ssh_public_key`, Tailscale auth key, optional GitHub PAT (`argocd_git_token`).
-7. **SSH agent** on the Terraform runner with the private key that matches `ssh_public_key`. Hermes bootstrap SSHes to the Proxmox host (`pct exec`); k3s kubeconfig fetch SSHes to `192.168.0.20`.
-8. **Tailscale pre-auth key** at [login.tailscale.com/admin/settings/keys](https://login.tailscale.com/admin/settings/keys) (Hermes `tailscale up`).
-9. Optional: GitHub PAT if Argo must clone private repos or you hit GitHub rate limits.
+3. **Ubuntu cloud-init template VMID 9000** with `qemu-guest-agent` installed and enabled. Apply waits on the guest agent; baking it into the template avoids a long first-boot hang. Cloud-init also installs the agent as a backup. Typical shape: Ubuntu cloud image, cloud-init drive, QEMU guest agent, DHCP or a dummy IP (the clone overwrites network via cloud-init).
+4. **Proxmox API token** on alt (`terraform@pam!terraform`). See [API token](#api-token).
+5. **Secrets in `terraform.tfvars`** (copy `terraform.tfvars.example`, gitignored): API token secrets, `ci_password`, `ssh_public_key`, optional GitHub PAT (`argocd_git_token`).
+6. **SSH agent** on the Terraform runner with the private key that matches `ssh_public_key`. The k3s kubeconfig fetch SSHes to `192.168.0.20`.
+7. Optional: GitHub PAT if Argo must clone private repos or you hit GitHub rate limits.
 
 ### What `terraform apply` does
 
 | Layer | How |
 |-------|-----|
-| Hermes LXC 210 | Clone Debian template, network, TUN device on the host, packages, Tailscale (`--ssh`) |
 | Cloud-init snippet | Upload `cloud-init/k3s-user-data.yaml.tftpl` to `local:snippets/` |
 | k3s VM 220 | Clone template 9000, LAN `192.168.0.20/24`. **First boot** installs `qemu-guest-agent` + k3s (`tls-san` / `node-ip` = `.20`) |
 | kubeconfig | SSH wait/retry, write `terraform/.kube/k3s.yaml` (gitignored) |
@@ -51,7 +41,7 @@ After Proxmox is installed on the node, `terraform apply` (twice, see Argo below
 
 ### Two applies for Argo
 
-Set `bootstrap = true`; it gates the cloud-init snippet, the hermes provisioners, the kubeconfig fetch and Argo. The Helm provider needs a kubeconfig at **plan** time, so the first apply creates the VM, runs cloud-init, and fetches kubeconfig. The second apply sees `terraform/.kube/k3s.yaml` and installs Argo + the root Application.
+Set `bootstrap = true`; it gates the cloud-init snippet, the kubeconfig fetch and Argo. The Helm provider needs a kubeconfig at **plan** time, so the first apply creates the VM, runs cloud-init, and fetches kubeconfig. The second apply sees `terraform/.kube/k3s.yaml` and installs Argo + the root Application.
 
 ```bash
 cd terraform
@@ -60,7 +50,7 @@ terraform apply    # VM + k3s + kubeconfig
 terraform apply    # Helm Argo CD + root Application
 ```
 
-The live cluster's Argo CD was installed from upstream `install.yaml`, not this Helm release. Keep `bootstrap = false` against the live guests: it would also overwrite hermes `authorized_keys` and re-run `tailscale up`.
+The live cluster's Argo CD was installed from upstream `install.yaml`, not this Helm release. Keep `bootstrap = false` against the live guests.
 
 After Argo is up:
 
@@ -84,12 +74,6 @@ pveum user token add terraform@pam terraform --privsep=0
 ```
 
 Copy `terraform.tfvars.example` to `terraform.tfvars` (gitignored). Never commit `terraform.tfvars` or `terraform/.kube/`.
-
-## Hermes LXC (`alt`)
-
-Unprivileged Debian 13 container, VMID 210, `192.168.0.22/24` on `vmbr0`, disk on datastore `ssd` (zfspool). DNS is Pi-hole in k3s (`192.168.0.20`) plus `1.1.1.1`. TUN is patched on **alt** (`lxc.cgroup2` + `/dev/net/tun`) so Tailscale can run; `tailscale up` uses `--ssh`.
-
-Proxmox LXC cloud-init only covers hostname/user/network, so first-boot packages and Tailscale stay `pct`/SSH provisioners (not a guest `user_data` script).
 
 ## k3s VM
 
@@ -116,4 +100,4 @@ When enabled, Terraform creates Datacenter PCI mappings plus a **stopped** q35 +
 - IOMMU group 28 is clean (those two functions only)
 - Attached via `hostpci.mapping` (`rtx2060`, `rtx2060-audio`) because bpg/proxmox `hostpci.id` is incompatible with API tokens
 
-Host VFIO prep (GRUB `intel_iommu=on iommu=pt`, `vfio-pci` ids `10de:1f03,10de:10f9`, nouveau blacklist) is **not** managed by Terraform. Do not enable this while k3s 16 GiB + hermes are competing for the 32 GiB host unless you have confirmed headroom. The Terraform role needs `Mapping.Audit Mapping.Modify Mapping.Use` for the PCI mappings.
+Host VFIO prep (GRUB `intel_iommu=on iommu=pt`, `vfio-pci` ids `10de:1f03,10de:10f9`, nouveau blacklist) is **not** managed by Terraform. Do not enable this while k3s 16 GiB is competing for the 32 GiB host unless you have confirmed headroom. The Terraform role needs `Mapping.Audit Mapping.Modify Mapping.Use` for the PCI mappings.

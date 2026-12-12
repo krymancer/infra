@@ -1,3 +1,4 @@
+import { withSyncRetry } from './sync-retry.mjs';
 import { mkdtempSync, mkdirSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -22,6 +23,9 @@ execSync(`npm install --omit=dev --no-fund --no-audit @actual-app/api@${apiVersi
   env: { ...process.env, npm_config_cache: join(work, '.npm'), NODE_OPTIONS: '' },
 });
 console.log('npm_install_ok', new Date().toISOString());
+
+// Actual captures fetch at module load. Only its CRDT sync is replayable here.
+globalThis.fetch = withSyncRetry(globalThis.fetch, serverURL);
 
 const api = require(join(work, 'node_modules/@actual-app/api'));
 const dataDir = join(work, 'data');

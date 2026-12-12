@@ -29,25 +29,6 @@ k3s_vm = {
   template = 9000
 }
 
-# Tailscale pre-auth key. Create one-off at:
-#   https://login.tailscale.com/admin/settings/keys
-# Recommended: reusable=false, ephemeral=false, expiry 24h, tag:dev
-tailscale_auth_key = "tskey-auth-XXXXXXXXXXXX"
-
-hermes_lxc = {
-  vmid     = 210
-  name     = "hermes"
-  cores    = 2
-  memory   = 4096
-  disk     = "16G"
-  storage  = "ssd" # zfspool on alt
-  ip       = "192.168.0.22/24"
-  gateway  = "192.168.0.1"
-  # On alt, confirm exact filename: `pveam list local`
-  # Download if missing: `pveam update && pveam download local debian-13-standard`
-  template = "local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst"
-}
-
 # GPU passthrough VM on alt. Off by default (no mappings, no VM).
 # After VFIO host prep (see terraform/README.md) and RAM headroom check:
 #   1. enable_gpu_vm = true   → creates a STOPPED VM + PCI mappings

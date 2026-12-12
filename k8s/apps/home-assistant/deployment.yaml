@@ -14,6 +14,8 @@ spec:
       app: home-assistant
   template:
     metadata:
+      annotations:
+        homelab.krymancer.dev/component-pins: "hacs-2.0.5_bambu_lab-2.2.26"
       labels:
         app: home-assistant
     spec:
@@ -35,12 +37,27 @@ spec:
             - name: seed
               mountPath: /seed
               readOnly: true
+        # Same image as the app so this can use stdlib hashlib and zipfile.
+        # Replaces only custom_components/hacs and custom_components/bambu_lab
+        # when the pinned release is missing. Other PVC files stay put.
+        - name: install-custom-components
+          image: ghcr.io/home-assistant/home-assistant:2026.12.1@sha256:fabc5f84d03dec802ed41cf744f6b66440d5b02a93ab5760d30e6b18d0abd630
+          imagePullPolicy: IfNotPresent
+          command:
+            - python3
+            - /install/install.py
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: custom-components-installer
+              mountPath: /install
+              readOnly: true
       containers:
         - name: home-assistant
           # Official image. Upstream runs as root; non-root is untested.
           # No hostNetwork: nothing else in this cluster uses it, and the
           # UI is reached through Traefik. See README for discovery limits.
-          image: ghcr.io/home-assistant/home-assistant:2026.11.0@sha256:c6c1ca9931036bf3a2c4cc088d8db25dfea3b33935a5ecc83c40349462e2f69e
+          image: ghcr.io/home-assistant/home-assistant:2026.12.1@sha256:fabc5f84d03dec802ed41cf744f6b66440d5b02a93ab5760d30e6b18d0abd630
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -86,3 +103,7 @@ spec:
         - name: seed
           configMap:
             name: home-assistant-seed
+        - name: custom-components-installer
+          configMap:
+            name: home-assistant-custom-components
+            defaultMode: 0444
