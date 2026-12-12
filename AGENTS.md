@@ -13,7 +13,7 @@ One standalone Proxmox host, `alt`, runs everything. There is a single cluster a
 |-------|----|------|--------------|
 | `alt` (host) | 192.168.0.11 | Proxmox VE, node `alt` | - |
 | VM 220 `k3s` | 192.168.0.20 | The cluster: Traefik, ArgoCD, Pi-hole LoadBalancer (LAN DNS) | yes |
-| VM 230 `unifi-os` | 192.168.0.30 | UniFi OS Server (manages the U7 AP and USW-Lite-8-PoE); UI at `uos.homelab.krymancer.dev` | no |
+| VM 230 `unifi-os` | 192.168.0.30 | UniFi OS Server (manages the U7 AP and USW-Lite-8-PoE); UI at `uos.homelab.krymancer.dev` | yes (imported) |
 | VM 300 `gpu` | - | RTX 2060 passthrough scaffold, off by default | yes (count 0) |
 
 Networking:
@@ -82,7 +82,7 @@ gitignored. Keep it that way.
   VM 220. Replacing `proxmox_virtual_environment_vm.k3s` destroys the cluster.
 - Keep `bootstrap = false` on the live cluster. Bootstrap is for fresh builds and enables
   cloud-init, kubeconfig retrieval and Argo CD installation.
-- VM 230 (`unifi-os`) was created by hand and is not in Terraform yet, so a plan saying nothing about it is expected.
+- VM 230 (`unifi-os`) was created by hand and imported. Never clone it: UniFi OS remote-access tokens would be shared.
 - Persistence is not backup. Don't delete PVCs, TSDB/WAL data or app databases to free space.
 - Many app READMEs (`k8s/apps/<app>/README.md`) document resource budgets and pinned versions. Read
   the app's README before changing it.

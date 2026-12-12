@@ -29,7 +29,7 @@ variable "k3s_vm" {
     name     = string
     cores    = number
     memory   = number
-    balloon  = optional(number, 16384)
+    balloon  = optional(number, 8192)
     disk     = string
     storage  = string
     ip       = string
@@ -41,7 +41,7 @@ variable "k3s_vm" {
     name     = "k3s"
     cores    = 8
     memory   = 16384
-    balloon  = 16384
+    balloon  = 8192
     disk     = "120G"
     storage  = "ssd"
     ip       = "192.168.0.20/24"
@@ -148,3 +148,29 @@ variable "ci_password" {
   sensitive   = true
 }
 
+
+variable "unifi_os_vm" {
+  description = "UniFi OS Server VM on alt (imported; created by hand from template 9000)."
+  type = object({
+    vmid     = number
+    name     = string
+    cores    = number
+    memory   = number
+    disk     = string
+    storage  = string
+    ip       = string
+    gateway  = string
+    template = number
+  })
+  default = {
+    vmid     = 230
+    name     = "unifi-os"
+    cores    = 2
+    memory   = 4096
+    disk     = "50G"
+    storage  = "ssd"
+    ip       = "192.168.0.30/24"
+    gateway  = "192.168.0.1"
+    template = 9000
+  }
+}
