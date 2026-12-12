@@ -1,4 +1,6 @@
 # Preserve LAN/Tailscale source addresses for ingress IP allowlists.
+# Allow ExternalName Services so off-cluster backends (proxmox.yaml, unifi-os.yaml)
+# are plain Git-managed objects; Argo CD excludes Endpoints/EndpointSlice.
 # k3s owns the HelmChart; Argo owns only its documented override resource.
 apiVersion: helm.cattle.io/v1
 kind: HelmChartConfig
@@ -10,3 +12,8 @@ spec:
     service:
       spec:
         externalTrafficPolicy: Local
+    providers:
+      kubernetesCRD:
+        allowExternalNameServices: true
+      kubernetesIngress:
+        allowExternalNameServices: true
