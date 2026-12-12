@@ -99,7 +99,12 @@ spec:
         fsGroup: 1000
       containers:
       - name: compass
-        image: ghcr.io/krymancer/compass@sha256:47117dccf1c932b6171b82c0c0a044acee5c1a86554971662e21c4151555914f
+        # Primary gid 988 = the NAS group that owns alt's carrer share. The NFS export
+        # ignores supplementary groups, so fsGroup/supplementalGroups are not enough.
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 988
+        image: ghcr.io/krymancer/compass@sha256:89f18b6c695f4aee244c4b3a7d76e5c43e642e5dbee88bdeab712c5d1cc6c282
         ports:
         - containerPort: 8080
           name: http
@@ -125,6 +130,7 @@ spec:
         volumeMounts:
         - name: codex-home
           mountPath: /codex
+        # NAS_ROOT keeps its old path because applications.nas_path/pdf_path store absolute paths.
         - name: nas
           mountPath: /data/compass-local
         - name: bootstrap
@@ -164,7 +170,7 @@ spec:
           claimName: compass-codex-home
       - name: nas
         persistentVolumeClaim:
-          claimName: compass-local-data
+          claimName: compass-nas-carrer
       - name: bootstrap
         configMap:
           name: compass-bootstrap
@@ -184,6 +190,40 @@ spec:
     requests:
       storage: 100Mi
 ---
+# Tailored PDFs + application.json on the NAS (alt): Y:\carrer = /mnt/nas/share/carrer.
+# Static NFS bind; dummy storageClassName so k3s does not assign local-path.
+# Reclaim Retain so deleting the PV never touches the NAS.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: compass-nas-carrer
+spec:
+  capacity:
+    storage: 10Gi
+  accessModes:
+  - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-nas-compass
+  nfs:
+    server: 192.168.0.11
+    path: /mnt/nas/share/carrer
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: compass-nas-carrer
+  namespace: compass
+spec:
+  accessModes:
+  - ReadWriteMany
+  storageClassName: nfs-nas-compass
+  volumeName: compass-nas-carrer
+  resources:
+    requests:
+      storage: 10Gi
+---
+# Pre-NAS node-local copy (contents already copied to the NAS on 2026-12-01). Unmounted;
+# kept so Argo prune does not delete it before the NAS is confirmed. Remove in a follow-up.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
