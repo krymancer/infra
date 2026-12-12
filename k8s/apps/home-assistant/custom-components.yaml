@@ -22,8 +22,7 @@ data:
     COMPONENTS = CONFIG / "custom_components"
     PINS = CONFIG / ".custom-component-pins"
 
-    # Latest stable GitHub releases. HACS 2.0.5 is still the newest
-    # non-prerelease tag. ha-bambulab v2.2.26 is the newest stable tag.
+    # Update the component-pins pod annotation alongside these versions.
     RELEASES = (
         {
             "domain": "hacs",

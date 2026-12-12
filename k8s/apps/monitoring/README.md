@@ -3,7 +3,7 @@
 ## Lean monitoring runtime
 
 Grafana runs without dashboard/datasource watcher sidecars. Its Prometheus
-datasource is provisioned by Helm; the three dashboard ConfigMaps mount as whole
+datasource is provisioned by Helm; the dashboard ConfigMaps mount as whole
 directories (no subPath), and Grafana scans them every 60 seconds after kubelet
 projects updates. Adding another dashboard ConfigMap requires a Helm mount entry.
 Datasource/provider changes require a Grafana rollout. Existing dashboard UIDs
@@ -44,13 +44,13 @@ collection to decline; do not delete history or impose a low memory limit to
 force an immediate reduction. Verify target health, dashboard expressions and
 Warden's read-only collector after changing these settings.
 
-kube-prometheus-stack is a **one-shot Helm release** named `kube-prom` in namespace `monitoring` (chart **83.7.0**). It is **not** an Argo Application: wrapping that release would fight the existing Helm secret, PVCs, and operator-owned CRs.
+kube-prometheus-stack is a **one-shot Helm release** named `kube-prom` in namespace `monitoring` (chart **93.1.1**, Prometheus Operator v0.95.1, Grafana 13). It is **not** an Argo Application: wrapping that release would fight the existing Helm secret, PVCs, and operator-owned CRs.
 
 GitOps covers **extras only** (exporters, Probe/ServiceMonitor CRs, dashboard ConfigMaps) via Application `monitoring` → `k8s/apps/monitoring/extras`. Helm values for the stack live here as `values.yaml` and are applied with `helm upgrade`.
 
 Grafana login stays chart default **`admin` / `admin`** (do not change it in this tree). Datasource UID is `prometheus` (static `grafana.datasources` provisioning).
 
-The daily driver is Homepage at [https://home.homelab.krymancer.dev](https://home.homelab.krymancer.dev). Grafana’s home dashboard is the **Alt / Homelab Host** overview (`alt-homelab-host`), not a replacement for Homepage.
+Grafana’s home dashboard is the **Alt / Homelab Host** overview (`alt-homelab-host`).
 
 ## Apply order
 
@@ -58,7 +58,7 @@ The daily driver is Homepage at [https://home.homelab.krymancer.dev](https://hom
 2. `helm upgrade` so mixin dashboards drop and host/PVE scrape jobs exist.
 3. Merge/push so Argo syncs `extras/` (or `kubectl apply` that directory).
 
-Uptime Kuma and Pi-hole are untouched.
+Pi-hole is untouched.
 
 ## Helm upgrade (`values.yaml`)
 
@@ -66,8 +66,20 @@ Uptime Kuma and Pi-hole are untouched.
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 helm repo update
 helm upgrade kube-prom prometheus-community/kube-prometheus-stack \
-  --namespace monitoring --version 83.7.0 \
+  --namespace monitoring --version 93.1.1 \
   -f k8s/apps/monitoring/values.yaml
+```
+
+Helm does not upgrade CRDs. When moving to a new chart major, first apply the
+Prometheus Operator CRDs for the chart's `appVersion` (see the chart's
+`UPGRADE.md`), e.g. for 93.x / operator v0.95.1:
+
+```bash
+for c in alertmanagerconfigs alertmanagers podmonitors probes prometheusagents \
+         prometheuses prometheusrules scrapeconfigs servicemonitors thanosrulers; do
+  kubectl apply --server-side --force-conflicts -f \
+    https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.95.1/example/prometheus-operator-crd/monitoring.coreos.com_$c.yaml
+done
 ```
 
 What this values file changes vs a stock chart:
@@ -76,7 +88,6 @@ What this values file changes vs a stock chart:
 - `grafana.grafana.ini.dashboards.default_home_dashboard_path` — Grafana home is **Alt / Homelab Host** (see Dashboards below)
 - Grafana persistence + NodePort **30900**, Prometheus NodePort **30901** (unchanged)
 - `additionalScrapeConfigs`: alt `node_exporter` at `192.168.0.11:9100` (job `node-exporter-alt`); PVE API via `pve-exporter.monitoring.svc:9221` `/pve?target=192.168.0.11` (job `pve`)
-- Hermes `192.168.0.22:9100` scrape is **commented** until that exporter exists
 
 Probe / ServiceMonitor objects in `extras/` use label `release: kube-prom` so the operator’s default selectors pick them up.
 
@@ -117,7 +128,7 @@ apt-get update && apt-get install -y prometheus-node-exporter
 ss -lntp | grep 9100
 ```
 
-Allow **9100/tcp** from the k3s VM (`192.168.0.20`) if the PVE firewall is on. Optional later: same package on Hermes (`192.168.0.22:9100`), then uncomment the scrape job in `values.yaml` and helm-upgrade again.
+Allow **9100/tcp** from the k3s VM (`192.168.0.20`) if the PVE firewall is on.
 
 ## Exporters in `extras/`
 
@@ -126,8 +137,8 @@ Allow **9100/tcp** from the k3s VM (`192.168.0.20`) if the PVE firewall is on. O
 | `blackbox-exporter` | HTTP + DNS modules. **No ICMP** (would need `CAP_NET_RAW`; skipped). |
 | Probe `blackbox-http` | job `blackbox_http` → `https://1.1.1.1`, `https://google.com` |
 | Probe `blackbox-dns-*` | jobs `blackbox_dns_google` / `blackbox_dns_cloudflare` → A lookup via `1.1.1.1` |
-| `speedtest-exporter` | `ghcr.io/ishioni/speedtest-exporter:0.2.6` (Ookla CLI). Cache **45m**, ServiceMonitor interval **45m**, timeout **120s**. Metric names match the Internet dashboard. |
-| `pve-exporter` | `prompve/prometheus-pve-exporter:3.10.1` against `https://192.168.0.11:8006` |
+| `speedtest-exporter` | `ghcr.io/ishioni/speedtest-exporter:0.2.7` (Ookla CLI). Cache **45m**, ServiceMonitor interval **45m**, timeout **120s**. Metric names match the Internet dashboard. |
+| `pve-exporter` | `prompve/prometheus-pve-exporter:3.10.2` against `https://192.168.0.11:8006` |
 
 ## Dashboards (ConfigMaps `grafana_dashboard=1`, folder Homelab)
 
@@ -151,7 +162,7 @@ curl -sS -X PATCH -u admin:admin \
 | Dashboard | UID | Needs |
 |-----------|-----|--------|
 | **Internet Monitoring** | `internet-monitoring` | Blackbox probes + speedtest. ICMP to `192.168.0.1` is not used. Speedtest panels use `last_over_time(...[2h])` because tests are ~45m apart. |
-| **Alt / Homelab Host** | `alt-homelab-host` | `node-exporter-alt` (host CPU/mem/disk/net, RAPL if `node_rapl_*` exists) and job `pve` (`pve_guest_info` / CPU / mem for **hermes** and **k3s**). GPU is omitted while VFIO-bound. |
+| **Alt / Homelab Host** | `alt-homelab-host` | `node-exporter-alt` (host CPU/mem/disk/net, RAPL if `node_rapl_*` exists) and job `pve` (`pve_guest_info` / CPU / mem for **k3s**). GPU is omitted while VFIO-bound. |
 | **k3s Cluster** | `k3s-cluster` | In-cluster `job="node-exporter"`, `kube-state-metrics`, kubelet cAdvisor (`container_memory_working_set_bytes`). Not the mixin kitchen sink. |
 
 **GPU:** the RTX 2060 is **VFIO-bound** on alt. There are no host `nvidia-smi` / DCGM metrics until the card is unbound or a GPU guest runs a DCGM/nvml exporter. Do not expect those series.
@@ -163,3 +174,28 @@ kubectl -n monitoring get deploy,probe,servicemonitor,cm
 # Prometheus UI → Status → Targets: blackbox_*, speedtest-exporter, node-exporter-alt, pve
 # Grafana → Homelab folder
 ```
+
+## Home Assistant metrics
+
+`extras/home-assistant.yaml` holds a ServiceMonitor that scrapes Home Assistant's
+`/api/prometheus` endpoint (Service `home-assistant/home-assistant`, port `http`)
+every 60 s, plus the **Home** dashboard ConfigMap (`uid: home-assistant`), which is
+mounted at `/var/lib/grafana/dashboards/homelab/home` through `values.yaml`.
+
+The exporter is the `prometheus:` block in `/config/configuration.yaml` on the
+Home Assistant PVC (`namespace: hass`; domains climate, sensor, binary_sensor,
+switch, media_player and weather). That file is not in Git; see
+`k8s/apps/home-assistant/README.md`.
+
+### Secret: `home-assistant-prometheus`
+
+Do **not** commit the token. In Home Assistant, open **Profile → Security →
+Long-lived access tokens**, create one named `Prometheus (k3s monitoring)`, then:
+
+```bash
+kubectl -n monitoring create secret generic home-assistant-prometheus \
+  --from-literal=token='PASTE-TOKEN'
+```
+
+The key must be `token`. Until the Secret exists, the target shows as down in
+Prometheus and the Home dashboard stays empty.

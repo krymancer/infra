@@ -39,20 +39,46 @@ spec:
         runAsGroup: 10001
         fsGroup: 10001
         fsGroupChangePolicy: OnRootMismatch
-      # v7.3.7 does not embed management.html. It downloads Cli-Proxy-API-Management-Center
-      # releases/latest into static/ next to the config file. That directory is the read-only
-      # Secret mount, and releases since v1.25.0 call /v8/management, which this binary does
-      # not serve. Seed the last /v0 panel (v1.24.2) before the process starts.
+      # The binary does not embed management.html. It downloads Cli-Proxy-API-Management-Center
+      # releases/latest into static/ next to the config file. Seed a pinned panel (v1.26.7, calls /v0 and /v8 management) before start.
       initContainers:
+      # The management panel's Config page saves by rewriting -config in place, which fails on
+      # a Secret mount ("read-only file system"). Seed a writable copy on the PVC from the
+      # Secret on first boot only; after that the PVC copy is the live config and panel edits
+      # persist. To re-seed from the Secret: delete /auth/config/config.yaml and restart.
+      # (auth-dir scanning only loads *.json, so this file is not mistaken for an auth file.)
+      - name: seed-config
+        image: docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+        command: [/bin/sh, -c]
+        args:
+        - |
+          set -eu
+          umask 077
+          mkdir -p /auth/config
+          if [ -s /auth/config/config.yaml ]; then
+            echo "config.yaml exists on the PVC; keeping it"
+          else
+            cp /seed/config.yaml /auth/config/config.yaml.tmp
+            mv /auth/config/config.yaml.tmp /auth/config/config.yaml
+            echo "seeded config.yaml from Secret cliproxyapi-config"
+          fi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+          seccompProfile: {type: RuntimeDefault}
+        volumeMounts:
+        - {name: config-seed, mountPath: /seed, readOnly: true}
+        - {name: auth, mountPath: /auth}
       - name: management-panel
-        image: docker.io/curlimages/curl:8.22.0@sha256:58adaa4e8dca9c988bae2aba4ab3434a0bb2da16bbe3f92dec39ec7785166777
+        image: docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
         command: [/bin/sh, -c]
         args:
         - |
           set -eu
           dest=/var/lib/cliproxy-management/management.html
-          url=https://github.com/router-for-me/Cli-Proxy-API-Management-Center/releases/download/v1.24.2/management.html
-          expected=51b24db8170a5414875602c2f4e35017185b1c1dd7e9a6b1c0de69905a81e997
+          url=https://github.com/router-for-me/Cli-Proxy-API-Management-Center/releases/download/v1.26.7/management.html
+          expected=8c9c6b7d3fb311e6aad5d06e1993e53a2d28389e640448a1bc6304ed20b057b5
           i=0
           while [ "$i" -lt 5 ]; do
             i=$((i + 1))
@@ -75,9 +101,9 @@ spec:
         - {name: tmp, mountPath: /tmp}
       containers:
       - name: api
-        image: eceasy/cli-proxy-api:v7.3.7@sha256:4ce7b1b52f8d7e176c2047870a1f312ceb44a7e1b7aa7367dc80d6ffc9671fe7
+        image: eceasy/cli-proxy-api:v8.0.67@sha256:2e098c0b3c79571f0c3150c8f27725ab2645b6a463cf6c4f862e4e86343466a1
         command: [/bin/sh, -c]
-        args: ['umask 077; exec /CLIProxyAPI/CLIProxyAPI -config /config/config.yaml']
+        args: ['umask 077; exec /CLIProxyAPI/CLIProxyAPI -config /auth/config/config.yaml']
         env:
         - {name: TZ, value: UTC}
         - {name: GOMEMLIMIT, value: 384MiB}
@@ -100,12 +126,12 @@ spec:
           capabilities: {drop: [ALL]}
           seccompProfile: {type: RuntimeDefault}
         volumeMounts:
-        - {name: config, mountPath: /config, readOnly: true}
         - {name: auth, mountPath: /auth}
         - {name: tmp, mountPath: /tmp}
         - {name: management-static, mountPath: /var/lib/cliproxy-management, readOnly: true}
       volumes:
-      - name: config
+      # Seed only (see seed-config). The live config is /auth/config/config.yaml on the PVC.
+      - name: config-seed
         secret: {secretName: cliproxyapi-config, defaultMode: 384}
       - name: auth
         persistentVolumeClaim: {claimName: codex-auth}
@@ -196,6 +222,12 @@ spec:
             name: cliproxyapi
             port: {number: 80}
       - path: /v0/management
+        pathType: Prefix
+        backend:
+          service:
+            name: cliproxyapi
+            port: {number: 80}
+      - path: /v8/management
         pathType: Prefix
         backend:
           service:

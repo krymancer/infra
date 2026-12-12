@@ -1,5 +1,5 @@
 # kube-prometheus-stack values for the existing one-shot Helm release
-# `kube-prom` (chart kube-prometheus-stack-83.7.0) in namespace `monitoring`.
+# `kube-prom` (chart kube-prometheus-stack-93.1.1) in namespace `monitoring`.
 #
 # This file is NOT Argo-synced. Putting the Helm release under Argo would
 # fight the live `kube-prom` install (release secret, PVC names, CR ownership).
@@ -14,14 +14,14 @@
 #   helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 #   helm repo update
 #   helm upgrade kube-prom prometheus-community/kube-prometheus-stack \
-#     --namespace monitoring --version 83.7.0 \
+#     --namespace monitoring --version 93.1.1 \
 #     -f k8s/apps/monitoring/values.yaml
 
 grafana:
   adminPassword: admin
-  # Quiet Grafana: drop kube-prometheus mixin dashboards (chart 83.x).
+  # Quiet Grafana: drop kube-prometheus mixin dashboards (chart 83.x+).
   defaultDashboardsEnabled: false
-  # Direct ConfigMap mounts retain the three custom dashboards without watchers.
+  # Direct ConfigMap mounts retain the four custom dashboards without watchers.
   grafana.ini:
     dashboards:
       default_home_dashboard_path: /var/lib/grafana/dashboards/homelab/alt/alt-homelab-host.json
@@ -71,6 +71,10 @@ grafana:
       configMap: k3s-cluster-dashboard
       mountPath: /var/lib/grafana/dashboards/homelab/k3s
       readOnly: true
+    - name: home-dashboard
+      configMap: home-assistant-dashboard
+      mountPath: /var/lib/grafana/dashboards/homelab/home
+      readOnly: true
   service:
     type: NodePort
     nodePort: 30900
@@ -116,16 +120,6 @@ prometheus:
               instance: alt
               nodename: alt
               homelab_role: proxmox-host
-      # Optional: Hermes LXC node_exporter (install later, then uncomment).
-      # - job_name: node-exporter-hermes
-      #   scrape_interval: 60s
-      #   static_configs:
-      #     - targets:
-      #         - 192.168.0.22:9100
-      #       labels:
-      #         instance: hermes
-      #         nodename: hermes
-      #         homelab_role: lxc-guest
       - job_name: pve
         scrape_interval: 60s
         scrape_timeout: 20s

@@ -13,8 +13,8 @@ spec:
     annotations:
       reflector.v1.k8s.emberstack.com/reflection-allowed: "true"
       reflector.v1.k8s.emberstack.com/reflection-auto-enabled: "true"
-      reflector.v1.k8s.emberstack.com/reflection-allowed-namespaces: "homepage,uptime-kuma,argocd,pihole,vaultwarden,monitoring,ntfy,it-tools,cobalt,aiostreams,aiometadata,ladder,hledger,excalidraw,paperless,actual,dashlit,homelable,termix,reactive-resume,authentik,compass,cliproxyapi,open-webui,home-assistant"
-      reflector.v1.k8s.emberstack.com/reflection-auto-namespaces: "homepage,uptime-kuma,argocd,pihole,vaultwarden,monitoring,ntfy,it-tools,cobalt,aiostreams,aiometadata,ladder,hledger,excalidraw,paperless,actual,dashlit,homelable,termix,reactive-resume,authentik,compass,cliproxyapi,open-webui,home-assistant"
+      reflector.v1.k8s.emberstack.com/reflection-allowed-namespaces: "argocd,pihole,vaultwarden,monitoring,cobalt,aiostreams,aiometadata,paperless,actual,reactive-resume,compass,cliproxyapi,home-assistant,car-info"
+      reflector.v1.k8s.emberstack.com/reflection-auto-namespaces: "argocd,pihole,vaultwarden,monitoring,cobalt,aiostreams,aiometadata,paperless,actual,reactive-resume,compass,cliproxyapi,home-assistant,car-info"
   issuerRef:
     name: letsencrypt
     kind: ClusterIssuer

@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: actual
-          image: ghcr.io/actualbudget/actual:26.10.0-alpine@sha256:67b1b5e9584e3e143b4f5c41e52b4506ed9cdd1072392d5ab5369f2d4fd0bffd
+          image: ghcr.io/actualbudget/actual:26.12.0-alpine@sha256:a846c0e2696fb80ef7778def4997bdc906a85356148d4a38f62293b16d01b8bd
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

@@ -1,10 +1,9 @@
 # Home Assistant
 
-UI at https://ha.homelab.krymancer.dev. Merge to `main`. The production and
-staging app-of-apps both sync `k8s/argocd/apps/home-assistant.yaml` (automated,
-self-heal). That Application creates the namespace and applies this directory.
-Pi-hole picks up the name from `k8s/apps/pihole/configmap.yaml`. Homepage picks
-up the Apps group from its ConfigMap.
+UI at https://ha.homelab.krymancer.dev. Merge to `main`. The app-of-apps syncs
+`k8s/argocd/apps/home-assistant.yaml` (automated, self-heal). That Application
+creates the namespace and applies this directory.
+Pi-hole picks up the name from `k8s/apps/pihole/configmap.yaml`.
 
 The name is a private Pi-hole record for the k3s ingress (`192.168.0.20`).
 TLS is the existing `homelab-wildcard-tls` certificate. Traefik `lan-only`
@@ -32,7 +31,7 @@ the k3s pod CIDR `10.42.0.0/16` (Traefik's pod address) plus loopback. Later
 edits stay on the PVC; changing the ConfigMap does not rewrite an existing
 file.
 
-`TZ=America/Sao_Paulo` matches Pi-hole and Open WebUI. That zone is UTC−3
+`TZ=America/Sao_Paulo` matches Pi-hole. That zone is UTC−3
 year-round, the same offset as `America/Fortaleza`.
 
 ## Cloud sign-in
@@ -64,9 +63,7 @@ selector is `app: homelable`.
 ## Custom components
 
 HACS `2.0.5` and `greghesp/ha-bambulab` `v2.2.26` are pinned in
-`custom-components.yaml` (sha256 of `hacs.zip` and `bambu_lab.zip`). Those
-were the latest stable GitHub releases when this was added. HACS `2.0.5`
-(2025-01-28) is still the newest tag that is not a prerelease.
+`custom-components.yaml` (sha256 of `hacs.zip` and `bambu_lab.zip`).
 
 The `install-custom-components` init container runs before Home Assistant.
 It downloads a release only when `/config/custom_components/<domain>` is
@@ -75,7 +72,16 @@ sha256, and extracts that directory. A later start skips a component that
 still matches. It does not rewrite `configuration.yaml`, `.storage`, or any
 other custom component. Pins live in `/config/.custom-component-pins/`.
 
-Change the pin in git to upgrade. An upgrade done from the HACS UI is
+To upgrade, update the version, release URL and SHA-256 in
+`custom-components.yaml` and the `component-pins` pod annotation in
+`deployment.yaml` in the same commit. The annotation triggers a rollout
+so the installer runs again. A ConfigMap edit alone leaves the pod running.
+If the annotation was missed, wait for Argo CD to sync and run
+`kubectl -n home-assistant rollout restart deployment/home-assistant`.
+Check the installer with
+`kubectl -n home-assistant logs deployment/home-assistant -c install-custom-components`.
+
+An upgrade done from the HACS UI is
 replaced on the next pod start once the manifest version no longer matches.
 
 The first start needs GitHub reachable from the pod. After the files are on
@@ -88,7 +94,7 @@ separate HACS download.
 This pod is not on `hostNetwork` and has no extra network capabilities. No
 other app in this repo uses `hostNetwork`. Pi-hole publishes DNS with a
 LoadBalancer on `192.168.0.20`; this Service stays ClusterIP and does not take
-that address or `192.168.0.23` (Ollama CT 231).
+that address.
 
 mDNS (UDP 5353) and SSDP (UDP 1900) are link-local, so they do not cross from
 the pod network onto the LAN. Devices will not auto-discover. Add them by IP
@@ -118,8 +124,7 @@ The files are already in `custom_components/hacs`. This only activates them.
 2. Accept the acknowledgements and submit.
 3. Complete the GitHub device login in the browser.
 4. Skip downloading Bambu Lab from HACS. That release is already on disk.
-   Do not upgrade HACS or Bambu Lab from the HACS UI. Change the pin in
-   `custom-components.yaml` instead.
+   Do not upgrade HACS or Bambu Lab from the HACS UI. Follow the upgrade steps under Custom components.
 
 ### SmartThings
 
@@ -169,5 +174,18 @@ curl --fail --show-error https://ha.homelab.krymancer.dev/
 Open https://ha.homelab.krymancer.dev and create the owner account. Config and
 the recorder database live on `home-assistant-config` (5Gi, `local-path`, not
 pruned by Argo). That PVC is node-local. Back it up before an image upgrade
-if you need to restore the instance. The image is pinned to `2026.10.0`, the
-same digest as the `stable` tag at the time it was added.
+if you need to restore the instance. Keep both Home Assistant image digests in
+`deployment.yaml` aligned when upgrading.
+
+## Metrics
+
+`/config/configuration.yaml` on the PVC has a `prometheus:` block (added on
+2026-12-04; backup at `configuration.yaml.bak-20261204`). The Service is labeled
+`app: home-assistant` so the ServiceMonitor in `k8s/apps/monitoring/extras/home-assistant.yaml`
+can select it. Token and dashboard: `k8s/apps/monitoring/README.md`, section
+"Home Assistant metrics".
+
+The same file defines two template sensors, `sensor.outdoor_temperature` and
+`sensor.outdoor_humidity`, copied from `weather.forecast_home` attributes. The
+exporter does not publish weather attributes, and the Home dashboard's
+"Outside" series read these sensors.
