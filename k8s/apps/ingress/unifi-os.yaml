@@ -1,0 +1,58 @@
+# UniFi OS Server (UniFi Network controller) on VM 230 `unifi-os` (192.168.0.30).
+# The console serves HTTPS on 11443 with a self-signed cert, so Traefik skips verification.
+# Device inform/discovery ports (8080, 3478/udp, 10001/udp) stay on the VM's own IP.
+apiVersion: v1
+kind: Service
+metadata:
+  name: unifi-os
+  namespace: default
+  annotations:
+    traefik.ingress.kubernetes.io/service.serversscheme: https
+    traefik.ingress.kubernetes.io/service.serverstransport: default-unifi-os-skipverify@kubernetescrd
+spec:
+  ports:
+    - name: https
+      port: 11443
+      targetPort: 11443
+---
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: unifi-os
+  namespace: default
+subsets:
+  - addresses:
+      - ip: 192.168.0.30
+    ports:
+      - name: https
+        port: 11443
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: unifi-os-skipverify
+  namespace: default
+spec:
+  insecureSkipVerify: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: unifi-os
+  namespace: default
+spec:
+  tls:
+    - hosts:
+        - uos.homelab.krymancer.dev
+      secretName: homelab-wildcard-tls
+  rules:
+    - host: uos.homelab.krymancer.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: unifi-os
+                port:
+                  number: 11443
