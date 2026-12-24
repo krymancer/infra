@@ -48,12 +48,29 @@ The provisioning script checks context `homelab-alt`, creates only the namespace
 verifies their read-back, and is idempotent (never overwrites a mismatching Secret).
 It sends secrets on stdin, never command-line arguments/stdout, and does not use secret-bearing apply annotations.
 No workload is deployed by that script. After moving clusters, review the context guard explicitly.
-Private recovery file, mode **0600**, parent directory **0700**:
-
-`/home/junho/.hermes/profiles/warden/homelab-app-trials/reactive-resume.json`
-
-It includes the database/auth keys and a generated `login_password` for the UI signup.
+On a first install it also writes a private recovery file with the database/auth keys and a generated
+`login_password` for the UI signup.
 Read it only in a private local editor/password manager; do not paste it into chats, logs or Git.
+
+### Restoring the retained installation
+
+The original recovery files lived on the hermes LXC, which was destroyed, and no copy was found. On 2026-12-24
+`trial-secrets` and `reactive-resume-ai-encryption` were exported from the live cluster to `alt`
+(root only, file 0600 in a 0700 directory):
+
+`/mnt/nas/share/bkp/reactive-resume-keys-2026-12-24/secrets.json`
+
+If the cluster is rebuilt, restore from that file and **do not run `provision-secrets.py`**. Without its
+old recovery file the script generates new credentials that do not match the existing database.
+From the repository root, before syncing the Deployment:
+
+```sh
+kubectl apply -f k8s/apps/reactive-resume/namespace.yaml
+ssh root@alt cat /mnt/nas/share/bkp/reactive-resume-keys-2026-12-24/secrets.json | kubectl create -f -
+```
+
+The file is a Kubernetes `List` of both Secrets. It does not contain the original `login_password`.
+`alt` also hosts the cluster VM, so keep another copy somewhere that does not depend on `alt`.
 
 ## Saved AI-provider credential encryption
 
@@ -72,8 +89,8 @@ read-back in memory without printing it. Keep the backup with database recovery 
 copy it to an approved independent encrypted backup destination for disaster recovery.
 The local recovery copy alone does not protect against loss of this host.
 
-Private recovery file (0600 in a 0700 directory; never commit or paste its contents):
-`/home/junho/.hermes/profiles/warden/homelab-app-trials/encryption-backup/reactive-resume-ai-encryption.json`
+This key is in the same backup as the other credentials; see
+[Restoring the retained installation](#restoring-the-retained-installation). Never commit or paste its contents.
 
 The original `provision-secrets.py` does not create this additional Secret. On recovery,
 restore its backed-up value before syncing the Deployment; do not generate a replacement
