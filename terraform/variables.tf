@@ -174,3 +174,38 @@ variable "unifi_os_vm" {
     template = 9000
   }
 }
+
+variable "enable_immich_ml" {
+  description = "Create the immich-ml GPU LXC on alt (k8s/apps/immich talks to it on 192.168.0.21:3003)."
+  type        = bool
+  default     = true
+}
+
+variable "immich_ml_lxc" {
+  description = "Unprivileged LXC on alt that runs immich-machine-learning (CUDA) against the host RTX 2060."
+  type = object({
+    vmid     = number
+    name     = string
+    cores    = number
+    memory   = number
+    swap     = number
+    disk     = number
+    storage  = string
+    ip       = string
+    gateway  = string
+    template = string
+  })
+  default = {
+    vmid    = 240
+    name    = "immich-ml"
+    cores   = 4
+    memory  = 4096
+    swap    = 512
+    disk    = 24
+    storage = "ssd"
+    ip      = "192.168.0.21/24"
+    gateway = "192.168.0.1"
+    # pvesm list local | grep vztmpl
+    template = "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst"
+  }
+}

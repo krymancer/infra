@@ -44,3 +44,7 @@ gpu_vm_started = false
 #   disk    = "64G"
 #   storage = "ssd"
 # }
+
+# Immich machine learning on the host GPU (unprivileged LXC 240 at 192.168.0.21).
+# Set to false to keep the cluster-side Immich (k8s/apps/immich) on CPU-less ML.
+enable_immich_ml = true

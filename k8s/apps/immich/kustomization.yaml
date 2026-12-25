@@ -1,0 +1,9 @@
+# Lists the real manifests so Argo never applies immich-secret.example.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - redis.yaml
+  - server.yaml
+  - ingress.yaml

@@ -1,0 +1,170 @@
+# Immich server (API + microservices workers in one container, upstream default).
+# The library lives on the NAS over NFS: alt:/mnt/nas/share/immich. Machine learning
+# runs outside the cluster on the GPU LXC (terraform/immich-ml.tf), reached through
+# IMMICH_CONFIG_MACHINE_LEARNING_URLS; that setting is locked in the admin UI on purpose.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: immich-nas-library
+spec:
+  capacity:
+    storage: 500Gi
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-nas-immich
+  mountOptions:
+    - nfsvers=4.2
+    - noatime
+  nfs:
+    server: 192.168.0.11
+    path: /mnt/nas/share/immich
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-library
+  namespace: immich
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: nfs-nas-immich
+  volumeName: immich-nas-library
+  resources:
+    requests:
+      storage: 500Gi
+---
+# Local scratch for thumbnails/transcodes in flight (compose: ./cache:/cache).
+# Rebuilt automatically; kept on the VM disk so the NFS share only sees finished files.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-cache
+  namespace: immich
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: immich-server
+  namespace: immich
+  labels:
+    app: immich-server
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: immich-server
+  template:
+    metadata:
+      labels:
+        app: immich-server
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      initContainers:
+        # Immich refuses to start if the library mount is missing or empty-looking
+        # (system integrity check). Fail fast with a clear message instead.
+        - name: wait-for-library
+          image: docker.io/library/busybox:1.38
+          command:
+            - sh
+            - -c
+            - |
+              test -d /data || { echo "library mount missing"; exit 1; }
+              mountpoint -q /data || { echo "/data is not a mount"; exit 1; }
+          volumeMounts:
+            - name: library
+              mountPath: /data
+      containers:
+        - name: immich-server
+          image: ghcr.io/immich-app/immich-server:v4.0.1@sha256:f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 2283
+          env:
+            - name: TZ
+              value: America/Sao_Paulo
+            - name: DB_HOSTNAME
+              value: postgres
+            - name: DB_USERNAME
+              value: postgres
+            - name: DB_DATABASE_NAME
+              value: immich
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: immich
+                  key: DB_PASSWORD
+            - name: REDIS_HOSTNAME
+              value: redis
+            # GPU machine learning on the immich-ml LXC (VMID 240 on alt).
+            - name: IMMICH_CONFIG_MACHINE_LEARNING_URLS
+              value: http://192.168.0.21:3003
+            # Traefik pods sit in the k3s pod range; trust them for client IPs.
+            - name: IMMICH_TRUSTED_PROXIES
+              value: 10.42.0.0/24
+          volumeMounts:
+            - name: library
+              mountPath: /data
+            - name: cache
+              mountPath: /cache
+          startupProbe:
+            httpGet:
+              path: /api/server/ping
+              port: http
+            periodSeconds: 10
+            failureThreshold: 60
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /api/server/ping
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/server/ping
+              port: http
+            periodSeconds: 30
+            failureThreshold: 3
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            limits:
+              cpu: "4"
+              memory: 3Gi
+      volumes:
+        - name: library
+          persistentVolumeClaim:
+            claimName: immich-library
+        - name: cache
+          persistentVolumeClaim:
+            claimName: immich-cache
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: immich-server
+  namespace: immich
+  labels:
+    app: immich-server
+spec:
+  type: ClusterIP
+  selector:
+    app: immich-server
+  ports:
+    - name: http
+      port: 2283
+      targetPort: http
