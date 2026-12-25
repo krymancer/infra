@@ -7,8 +7,9 @@ Manages the guests on the standalone Proxmox host `alt` (`https://192.168.0.11:8
 | `k3s` VM | 220 | `192.168.0.20/24` | The cluster. Pi-hole LoadBalancer and ingress also live on `.20` |
 | `unifi-os` VM | 230 | `192.168.0.30/24` | UniFi OS Server. Created by hand, imported (`unifi-os.tf`); the app inside is installed with Ubiquiti's installer |
 | `gpu` VM | 300 | — | Optional passthrough scaffold, off by default |
+| `immich-ml` LXC | 240 | `192.168.0.21/24` | Immich machine learning on the host RTX 2060 (`immich-ml.tf`), used by `k8s/apps/immich` |
 
-**Do not apply this module from a cloud agent against live infra.** Run it from a machine on the LAN with an SSH agent loaded. Since 2026-12-12 the working state lives on judy in `~/projects/homelab-infra/terraform/` (gitignored). After every apply, copy it to alt next to the Hermes backup as `terraform.tfstate.judy-<YYYYMMDD-HHMM>` in `/mnt/nas/share/bkp/hermes-2026-12-11/repos/homelab-infra/terraform/`. The original `terraform.tfstate` there is the pre-import copy from September.
+**Do not apply this module from a cloud agent against live infra.** Run it from a machine on the LAN with an SSH agent loaded. Since 2026-12-12 the working state lives on judy in `~/projects/infra/terraform/` (gitignored). After every apply, copy it to alt next to the Hermes backup as `terraform.tfstate.judy-<YYYYMMDD-HHMM>` in `/mnt/nas/share/bkp/hermes-2026-12-11/repos/homelab-infra/terraform/`. The original `terraform.tfstate` there is the pre-import copy from September.
 
 ## Replicate from scratch
 
@@ -102,3 +103,25 @@ When enabled, Terraform creates Datacenter PCI mappings plus a **stopped** q35 +
 - Attached via `hostpci.mapping` (`rtx2060`, `rtx2060-audio`) because bpg/proxmox `hostpci.id` is incompatible with API tokens
 
 Host VFIO prep (GRUB `intel_iommu=on iommu=pt`, `vfio-pci` ids `10de:1f03,10de:10f9`, nouveau blacklist) is **not** managed by Terraform. Do not enable this while k3s 16 GiB is competing for the 32 GiB host unless you have confirmed headroom. The Terraform role needs `Mapping.Audit Mapping.Modify Mapping.Use` for the PCI mappings.
+
+## immich-ml LXC (GPU)
+
+`immich-ml.tf` creates an unprivileged Debian 13 container (VMID 240, 4 cores, 4 GiB, 24G on `ssd`,
+`192.168.0.21`) and passes the host's `/dev/nvidia*` nodes into it. The host keeps the NVIDIA driver;
+nothing is rebound to vfio and VM 220 is untouched. Turn it off with `enable_immich_ml = false`.
+
+After the first apply:
+
+```bash
+ssh root@alt 'pct config 240 | grep ^dev'          # dev0..dev5 must be present (bpg/proxmox#1721: if not, apply again)
+scp terraform/scripts/immich-ml-provision.sh root@alt:/root/
+ssh root@alt 'bash /root/immich-ml-provision.sh 240 v4.0.1'
+```
+
+The script installs the NVIDIA userspace libraries that match the host driver (`nvidia-smi` on alt
+tells the version), podman and nvidia-container-toolkit with `no-cgroups = true`, and a quadlet
+unit for `immich-machine-learning:<ver>-cuda` on port 3003. Re-run it with a new version to upgrade.
+When the host driver is upgraded, re-run it too so the guest libraries match.
+
+Host facts it relies on: nvidia/nvidia_uvm loaded and `/dev/nvidia-uvm` present (`nvidia-modprobe -u -c=0`
+recreates it after a reboot if nothing else has opened the card). Those are not managed by Terraform.

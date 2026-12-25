@@ -32,3 +32,8 @@ output "gpu_vm_id" {
   description = "VMID of the GPU passthrough VM (null while enable_gpu_vm is false)"
   value       = var.enable_gpu_vm ? proxmox_virtual_environment_vm.gpu[0].vm_id : null
 }
+
+output "immich_ml_ip" {
+  description = "Address of the immich-ml GPU LXC (null while enable_immich_ml is false)"
+  value       = var.enable_immich_ml ? split("/", var.immich_ml_lxc.ip)[0] : null
+}
