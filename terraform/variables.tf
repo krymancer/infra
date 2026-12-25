@@ -184,16 +184,16 @@ variable "enable_immich_ml" {
 variable "immich_ml_lxc" {
   description = "Unprivileged LXC on alt that runs immich-machine-learning (CUDA) against the host RTX 2060."
   type = object({
-    vmid        = number
-    name        = string
-    cores       = number
-    memory      = number
-    swap        = number
-    disk        = number
-    storage     = string
-    ip          = string
-    gateway     = string
-    template    = string
+    vmid     = number
+    name     = string
+    cores    = number
+    memory   = number
+    swap     = number
+    disk     = number
+    storage  = string
+    ip       = string
+    gateway  = string
+    template = string
   })
   default = {
     vmid    = 240
