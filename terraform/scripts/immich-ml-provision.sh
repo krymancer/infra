@@ -92,7 +92,7 @@ Environment=MACHINE_LEARNING_PRELOAD__CLIP__TEXTUAL=ViT-B-32__openai
 Environment=MACHINE_LEARNING_PRELOAD__CLIP__VISUAL=ViT-B-32__openai
 Environment=MACHINE_LEARNING_PRELOAD__FACIAL_RECOGNITION__DETECTION=buffalo_l
 Environment=MACHINE_LEARNING_PRELOAD__FACIAL_RECOGNITION__RECOGNITION=buffalo_l
-HealthCmd=python3 -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:3003/ping').status==200 else 1)\"
+HealthCmd=python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:3003/ping').status==200 else 1)\"
 HealthInterval=30s
 
 [Service]
