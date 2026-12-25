@@ -27,8 +27,8 @@ k3s VM's CPU.
    kubectl -n immich create secret generic immich \
      --from-literal=DB_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
    ```
-3. Bring up the GPU LXC: `terraform apply` on judy, then on alt
-   `bash terraform/scripts/immich-ml-provision.sh 240 v4.0.1`. See the
+3. Bring up the GPU LXC: `terraform apply` on judy, then on alt (as root, it also adds the GPU
+   devices) `bash terraform/scripts/immich-ml-provision.sh 240 v4.0.1`. See the
    [Terraform guide](../../../terraform/README.md#immich-ml-lxc-gpu).
 4. Merge to `main`; Argo creates the namespace and the pods. Open the URL and create the admin
    account on first visit. Do not commit that password.

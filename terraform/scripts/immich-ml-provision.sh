@@ -4,14 +4,17 @@
 # Run on alt as root, after `terraform apply` created and started the container:
 #   bash immich-ml-provision.sh 240 v4.0.1
 #
-# What it does inside the guest (idempotent, safe to re-run):
+# What it does (idempotent, safe to re-run):
+#   0. pct set devN: pass /dev/nvidia* into the container. Only root@pam may do
+#      this, which is why Terraform (API token) does not.
+# Inside the guest:
 #   1. apt: podman, curl, kmod, pciutils
 #   2. NVIDIA userspace libraries + nvidia-smi matching the HOST driver version
 #      (no kernel module: the host owns the card, the LXC only gets /dev/nvidia*)
 #   3. nvidia-container-toolkit with no-cgroups=true (required in LXC) and a CDI spec
 #   4. a podman quadlet unit running immich-machine-learning:<ver>-cuda on :3003
 #
-# The script never touches the host beyond `pct exec`/`pct push`.
+# Beyond `pct set`/`pct exec`, the script does not touch the host.
 set -euo pipefail
 
 VMID="${1:?usage: $0 <vmid> <immich version, e.g. v4.0.1>}"
@@ -29,13 +32,25 @@ for dev in /dev/nvidia0 /dev/nvidiactl /dev/nvidia-uvm /dev/nvidia-uvm-tools; do
   [ -e "$dev" ] || { echo "missing $dev on the host (try: nvidia-modprobe -u -c=0)" >&2; exit 1; }
 done
 
-pct status "$VMID" | grep -q running || pct start "$VMID"
+GPU_DEVICES=(/dev/nvidia0 /dev/nvidiactl /dev/nvidia-uvm /dev/nvidia-uvm-tools /dev/nvidia-caps/nvidia-cap1 /dev/nvidia-caps/nvidia-cap2)
 
-# Devices reach the guest only if Terraform wrote dev0..devN (bpg/proxmox#1721).
-if ! pct config "$VMID" | grep -q '^dev0:'; then
-  echo "no devN entries in 'pct config $VMID'. Run terraform apply again, then re-run this script." >&2
-  exit 1
+echo "== device passthrough"
+changed=0
+for i in "${!GPU_DEVICES[@]}"; do
+  want="${GPU_DEVICES[$i]},mode=0666"
+  have="$(pct config "$VMID" | sed -n "s/^dev$i: //p")"
+  if [ "$have" != "$want" ]; then
+    pct set "$VMID" --dev"$i" "$want"
+    changed=1
+  fi
+done
+pct config "$VMID" | grep '^dev'
+# devN entries are read at container start.
+if [ "$changed" = 1 ] && pct status "$VMID" | grep -q running; then
+  pct stop "$VMID" && pct start "$VMID"
 fi
+pct status "$VMID" | grep -q running || pct start "$VMID"
+sleep 5
 
 run() { pct exec "$VMID" -- bash -euo pipefail -c "$*"; }
 

@@ -107,21 +107,23 @@ Host VFIO prep (GRUB `intel_iommu=on iommu=pt`, `vfio-pci` ids `10de:1f03,10de:1
 ## immich-ml LXC (GPU)
 
 `immich-ml.tf` creates an unprivileged Debian 13 container (VMID 240, 4 cores, 4 GiB, 24G on `ssd`,
-`192.168.0.21`) and passes the host's `/dev/nvidia*` nodes into it. The host keeps the NVIDIA driver;
-nothing is rebound to vfio and VM 220 is untouched. Turn it off with `enable_immich_ml = false`.
+`192.168.0.21`). The host keeps the NVIDIA driver; nothing is rebound to vfio and VM 220 is
+untouched. Turn it off with `enable_immich_ml = false`.
 
-After the first apply:
+Proxmox only lets `root@pam` configure device passthrough (`devN`), and the Terraform token is
+not root, so the GPU devices are added by the provisioning script instead, and the resource has
+`device_passthrough` in `ignore_changes`. After the first apply:
 
 ```bash
-ssh root@alt 'pct config 240 | grep ^dev'          # dev0..dev5 must be present (bpg/proxmox#1721: if not, apply again)
 scp terraform/scripts/immich-ml-provision.sh root@alt:/root/
 ssh root@alt 'bash /root/immich-ml-provision.sh 240 v4.0.1'
 ```
 
-The script installs the NVIDIA userspace libraries that match the host driver (`nvidia-smi` on alt
-tells the version), podman and nvidia-container-toolkit with `no-cgroups = true`, and a quadlet
-unit for `immich-machine-learning:<ver>-cuda` on port 3003. Re-run it with a new version to upgrade.
-When the host driver is upgraded, re-run it too so the guest libraries match.
+The script passes `/dev/nvidia*` into the container (`pct set --devN`, restarting it once), then
+installs the NVIDIA userspace libraries that match the host driver (`nvidia-smi` on alt tells the
+version), podman and nvidia-container-toolkit with `no-cgroups = true`, and a quadlet unit for
+`immich-machine-learning:<ver>-cuda` on port 3003. Re-run it with a new version to upgrade. When
+the host driver is upgraded, re-run it too so the guest libraries match.
 
 Host facts it relies on: nvidia/nvidia_uvm loaded and `/dev/nvidia-uvm` present (`nvidia-modprobe -u -c=0`
 recreates it after a reboot if nothing else has opened the card). Those are not managed by Terraform.

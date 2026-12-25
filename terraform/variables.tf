@@ -194,7 +194,6 @@ variable "immich_ml_lxc" {
     ip          = string
     gateway     = string
     template    = string
-    gpu_devices = list(string)
   })
   default = {
     vmid    = 240
@@ -208,13 +207,5 @@ variable "immich_ml_lxc" {
     gateway = "192.168.0.1"
     # pvesm list local | grep vztmpl
     template = "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst"
-    gpu_devices = [
-      "/dev/nvidia0",
-      "/dev/nvidiactl",
-      "/dev/nvidia-uvm",
-      "/dev/nvidia-uvm-tools",
-      "/dev/nvidia-caps/nvidia-cap1",
-      "/dev/nvidia-caps/nvidia-cap2",
-    ]
   }
 }

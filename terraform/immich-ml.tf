@@ -6,10 +6,10 @@
 # container just gets the /dev/nvidia* nodes; the Immich server in k3s talks to
 # it over http://192.168.0.21:3003 (k8s/apps/immich/server.yaml).
 #
-# Inside the guest, scripts/immich-ml-provision.sh installs the NVIDIA userspace
-# libraries matching the host driver, podman + nvidia-container-toolkit, and a
-# quadlet unit for ghcr.io/immich-app/immich-machine-learning:<ver>-cuda. That
-# step is run once by hand after the first apply (see README).
+# scripts/immich-ml-provision.sh (run as root on alt after the first apply) adds
+# the /dev/nvidia* passthrough entries, then installs inside the guest the NVIDIA
+# userspace libraries matching the host driver, podman + nvidia-container-toolkit,
+# and a quadlet unit for ghcr.io/immich-app/immich-machine-learning:<ver>-cuda.
 #
 # Host prerequisites (not managed here): nvidia + nvidia_uvm modules loaded and
 # /dev/nvidia0, /dev/nvidiactl, /dev/nvidia-uvm, /dev/nvidia-uvm-tools present.
@@ -77,17 +77,10 @@ resource "proxmox_virtual_environment_container" "immich_ml" {
     }
   }
 
-  # NVIDIA device nodes. nvidia-uvm's major number is dynamic, so pass by path.
-  # bpg/proxmox#1721: on some provider versions these are only written on
-  # update, not on create. If `pct config <vmid>` shows no dev0..dev5 after the
-  # first apply, run apply once more.
-  dynamic "device_passthrough" {
-    for_each = var.immich_ml_lxc.gpu_devices
-    content {
-      path = device_passthrough.value
-      mode = "0666"
-    }
-  }
+  # NVIDIA device nodes (dev0..dev5) are NOT set here: Proxmox only lets
+  # root@pam configure device passthrough, and this provider runs with an API
+  # token. scripts/immich-ml-provision.sh adds them with `pct set` on alt, and
+  # lifecycle.ignore_changes below keeps Terraform from trying to remove them.
 
   startup {
     order    = "2"
@@ -96,6 +89,8 @@ resource "proxmox_virtual_environment_container" "immich_ml" {
 
   lifecycle {
     ignore_changes = [
+      # Written by the provisioning script as root@pam (see above).
+      device_passthrough,
       # Debian's template id changes when the file on `local` is refreshed;
       # it only matters at create time.
       operating_system,
