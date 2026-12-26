@@ -1,6 +1,9 @@
 # Preserve LAN/Tailscale source addresses for ingress IP allowlists.
 # Allow ExternalName Services so off-cluster backends (proxmox.yaml, unifi-os.yaml)
 # are plain Git-managed objects; Argo CD excludes Endpoints/EndpointSlice.
+# Traefik v3 stops reading a request body after 60s by default (respondingTimeouts.readTimeout),
+# which aborts large uploads (Immich videos of several GB) with a 499. Ingress is LAN/tailnet only,
+# so the read timeout is disabled on websecure.
 # k3s owns the HelmChart; Argo owns only its documented override resource.
 apiVersion: helm.cattle.io/v1
 kind: HelmChartConfig
@@ -17,3 +20,8 @@ spec:
         allowExternalNameServices: true
       kubernetesIngress:
         allowExternalNameServices: true
+    ports:
+      websecure:
+        transport:
+          respondingTimeouts:
+            readTimeout: 0s
