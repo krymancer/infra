@@ -38,6 +38,8 @@ spec:
           value: /backups
         - name: BACKUP_KEEP
           value: "30"
+        - name: TZ # "today" in MCP reminders and stats
+          value: America/Fortaleza
         - name: APP_PASSWORD
           valueFrom:
             secretKeyRef:
