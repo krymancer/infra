@@ -65,6 +65,19 @@ and apply the Postgres image change first if the notes say the vector extension 
 
 ## Backup
 
-Persistence is not backup. The library sits on the single `nas` disk in alt and the database on the
-k3s VM disk; neither is covered by a backup job yet. Set that up before trusting this with the only
-copy of your photos.
+FUTO Backups uses the **Local** backend at `/backup/warm` inside the server pod.
+This is a dedicated NFS export on alt's WARM disk, separate from the NAS holding
+`/data`. The server pod needs both mounts to start. Database dumps in
+`/data/backups` alone do not contain the photos.
+
+To provision the destination on alt, verify the WARM disk is mounted before creating
+the directory. For a fresh directory use `mountpoint -q /mnt/warm && install -d -m 0700 -o 39010 -g 39010 /mnt/warm/backup/immich`.
+In `/etc/exports.d/immich-warm.exports` use this export and load it with `exportfs -ra`:
+
+```text
+/mnt/warm/backup/immich 192.168.0.20(rw,sync,no_subtree_check,all_squash,anonuid=39010,anongid=39010,mountpoint=/mnt/warm)
+```
+
+Check the latest successful snapshot in FUTO Backups. Keep the recovery key in a
+password manager outside alt. Both disks share a host and power supply, so keep
+an independent off-site copy of irreplaceable originals.

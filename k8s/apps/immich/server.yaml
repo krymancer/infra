@@ -118,6 +118,8 @@ spec:
               mountPath: /data
             - name: cache
               mountPath: /cache
+            - name: warm
+              mountPath: /backup/warm
           startupProbe:
             httpGet:
               path: /api/server/ping
@@ -146,6 +148,11 @@ spec:
               cpu: "4"
               memory: 3Gi
       volumes:
+        # Separate disk on alt. Keep outside /data to avoid backing up the repository.
+        - name: warm
+          nfs:
+            server: 192.168.0.11
+            path: /mnt/warm/backup/immich
         - name: library
           persistentVolumeClaim:
             claimName: immich-library
